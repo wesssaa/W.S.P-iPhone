@@ -90,7 +90,13 @@ enum Checker {
             try Task.checkCancellation()
             if types.contains("r") { do { try await checkRooster(p, notify: notify && on("rooster")) } catch let e where !(e is LoggedOut) { first = first ?? e } }
         } catch is LoggedOut {
+            loggedOut(notify: notify)
             return // de app vraagt zelf om opnieuw in te loggen
+        }
+        /* het portaal antwoordde gewoon: ingelogd. Een eerdere "uitgelogd"-melding mag weg, en de teller begint opnieuw */
+        if Prefs.d.integer(forKey: "out_count") > 0 {
+            Prefs.d.set(0, forKey: "out_count"); Prefs.d.set(false, forKey: "out_told")
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["login"])
         }
         await Portal.persistCookies()
         if agenda && !Task.isCancelled { await withCheckedContinuation { k in Agenda.refresh { _ in k.resume() } } }
@@ -401,6 +407,17 @@ enum Checker {
     }
 
     // MARK: - meldingen
+
+    /* uitgelogd bij school (op de achtergrond gezien): één melding, pas als het twee keer achter elkaar zo is (één
+       mislukte keer is vaak het portaal dat even hapert). Tikken opent Cijfers, waar de app vraagt om opnieuw in te loggen */
+    static func loggedOut(notify: Bool) {
+        let n = Prefs.d.integer(forKey: "out_count") + 1
+        Prefs.d.set(n, forKey: "out_count")
+        if !notify || n < 2 || Prefs.d.bool(forKey: "out_told") { return }
+        if !on("grades") && !on("hw") { return }
+        Prefs.d.set(true, forKey: "out_told")
+        post("login", "Uitgelogd bij school", "Tik om opnieuw in te loggen, dan krijg je weer meldingen over nieuwe cijfers en huiswerk.", tab: "packs", mode: on("grades") ? mode("grades") : mode("hw"))
+    }
 
     /* id per soort: een nieuwe melding van dezelfde soort vervangt de vorige (zoals op Android) */
     static func post(_ id: String, _ title: String, _ text: String, tab: String, mode: String) {
