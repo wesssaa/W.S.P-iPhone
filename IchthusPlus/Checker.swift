@@ -94,7 +94,9 @@ enum Checker {
             return // de app vraagt zelf om opnieuw in te loggen
         }
         /* het portaal antwoordde gewoon: ingelogd. Een eerdere "uitgelogd"-melding mag weg, en de teller begint opnieuw */
-        if Prefs.d.integer(forKey: "out_count") > 0 {
+        /* alleen als er echt in het portaal is gekeken (het rooster uit Zermelo zegt daar niks over) */
+        let portal = types.contains("c") || types.contains("h") || (types.contains("r") && Prefs.string("zm_token").isEmpty)
+        if portal && first == nil && Prefs.d.integer(forKey: "out_count") > 0 {
             Prefs.d.set(0, forKey: "out_count"); Prefs.d.set(false, forKey: "out_told")
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["login"])
         }
