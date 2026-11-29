@@ -1210,6 +1210,128 @@
   .outbar { appearance: none; display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; margin: 10px 0 2px; padding: 12px 16px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--red) 35%, transparent); background: color-mix(in srgb, var(--red) 8%, var(--surface)); color: var(--fg); font: 600 15px var(--f-body); }
   .outbar b { font-weight: 700; color: var(--red); }
   .outbar span { font-size: 13px; color: var(--fg2); }
+  /* uitleg bijwerken: een telefoontje dat lijkt op het echte scherm (C.R.H, Android-melding, Downloads, installeren) */
+  .ut .sheet { text-align: center; }
+  .ut-phone { position: relative; width: 214px; height: 430px; margin: 4px auto 0; border-radius: 30px; border: 7px solid #111; background: var(--bg); overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+  .ut-scr { position: absolute; inset: 0; font-family: var(--f-body); text-align: left; color: var(--fg); }
+  .ut-finger { position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: rgba(120, 120, 120, .42); border: 2px solid rgba(255, 255, 255, .85); opacity: 0; transition: transform .65s cubic-bezier(.3, .8, .3, 1), opacity .25s; pointer-events: none; z-index: 9; }
+  .ut-finger.tap { animation: uttap .42s ease; }
+  @keyframes uttap { 45% { scale: .72; background: rgba(120, 120, 120, .7); } 100% { scale: 1; } }
+  /* vaste hoogte voor de uitleg (tot 3 regels) en de knoppen eronder: anders schoof het hele venster op en neer */
+  .ut-cap { height: 62px; margin: 12px 4px 4px; font-size: 14px; line-height: 1.4; color: var(--fg2); display: flex; align-items: flex-start; justify-content: center; }
+  .ut-cap > span { display: block; }
+  .ut-end, .ut-skip { height: 52px; align-items: center; } .ut-end .btn { white-space: nowrap; }
+  .ut-cap .ut-nr { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--ink); font: 800 12px var(--f-mono); margin-right: 4px; }
+  /* statusbalk van Android */
+  .ut-status { position: absolute; top: 0; left: 0; right: 0; height: 20px; padding: 0 12px; display: flex; justify-content: space-between; align-items: center; font: 600 9px var(--f-body); z-index: 6; }
+  .ut-sicons { display: flex; gap: 3px; align-items: center; }
+  .ut-sicons i { width: 7px; height: 7px; border-radius: 1px; background: currentColor; opacity: .8; }
+  .ut-sicons b { width: 14px; height: 7px; border-radius: 2px; border: 1px solid currentColor; }
+  /* C.R.H op de achtergrond (het rooster, versimpeld) */
+  .ut-app { position: absolute; inset: 20px 0 0; padding: 6px 10px; }
+  .ut-hd { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .ut-hd b { font: 800 17px var(--f-display); }
+  .ut-icon { width: 22px; height: 22px; border-radius: 6px; background: #000; object-fit: contain; flex-shrink: 0; }
+  .ut-hd .ut-icon { width: 24px; height: 24px; border-radius: 7px; }
+  .ut-wk { display: flex; gap: 4px; margin-bottom: 8px; }
+  .ut-wk i { flex: 1; height: 16px; border-radius: 8px; background: var(--surface2); }
+  .ut-wk i:nth-child(2) { background: var(--fg); }
+  .ut-les { display: grid; grid-template-columns: 16px 1fr 26px; gap: 6px; align-items: center; height: 40px; padding: 0 8px; margin-bottom: 6px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .ut-les b { height: 12px; border-radius: 3px; background: var(--surface2); }
+  .ut-les span { height: 8px; border-radius: 4px; background: var(--surface2); }
+  .ut-les i { height: 14px; border-radius: 5px; background: var(--surface2); }
+  .ut-nav { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; display: flex; justify-content: space-around; align-items: center; background: var(--nav); border-top: 1px solid var(--line); }
+  .ut-nav i { width: 14px; height: 14px; border-radius: 4px; border: 1.6px solid var(--muted); }
+  .ut-nav i.on { border-color: var(--fg); background: color-mix(in srgb, var(--accent) 50%, transparent); }
+  .ut-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .38); z-index: 3; animation: utfade .25s ease both; }
+  @keyframes utfade { from { opacity: 0; } }
+  /* het updatevenster zoals in C.R.H */
+  .ut-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 12px 12px 10px; border-radius: 18px 18px 0 0; background: var(--surface); display: grid; gap: 5px; animation: utup .35s ease both; }
+  .ut-sheet .h { font: 800 14px var(--f-display); }
+  .ut-sheet small, .ut-row small, .ut-heads small, .ut-done small { font-size: 9.5px; line-height: 1.3; color: var(--muted); }
+  .ut-sheet small.lbl { color: var(--fg2); font-weight: 600; margin-top: 2px; }
+  .ut-notes { padding: 6px 8px; border-radius: 9px; background: var(--surface2); font-size: 9.5px; line-height: 1.35; color: var(--fg2); }
+  .ut-msg { text-align: center; color: var(--accent-text) !important; font-weight: 700; min-height: 12px; }
+  @keyframes utup { from { transform: translateY(60px); opacity: 0; } }
+  .ut-btn { padding: 8px; border-radius: 11px; background: var(--accent); color: var(--ink); font: 700 12px var(--f-body); text-align: center; transition: transform .15s, filter .15s, opacity .2s; }
+  .ut-btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); font-weight: 600; }
+  .ut-btn.off { opacity: .45; }
+  .ut-seg { display: flex; gap: 4px; }
+  .ut-seg i { flex: 1; padding: 4px 0; border-radius: 99px; border: 1px solid var(--line); font: 600 8.5px var(--f-body); font-style: normal; text-align: center; color: var(--fg2); }
+  .ut-seg i.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  /* ingedrukt: even kleiner en weer terug (alleen schalen, het element schuift niet) */
+  .pressed { animation: utpress .42s ease !important; }
+  @keyframes utpress { 45% { transform: scale(.93); filter: brightness(.9); } 100% { transform: none; filter: none; } }
+  .ut-store { position: absolute; left: 8px; right: 8px; top: 196px; z-index: 4; padding: 8px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 5px; animation: utup .35s .2s ease both; }
+  .ut-sh { display: flex; justify-content: space-between; align-items: baseline; }
+  .ut-sh b { font: 700 11px var(--f-body); } .ut-sh small { font-size: 9.5px; color: var(--muted); }
+  .ut-sb { height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; }
+  .ut-sb i { display: block; height: 100%; width: 64%; border-radius: 3px; background: var(--accent); transition: width .9s cubic-bezier(.3, .8, .3, 1); }
+  .ut-store.freed .ut-sb i { width: 52%; }
+  .ut-free { font: 700 9.5px var(--f-body); color: var(--accent-text); opacity: 0; transform: translateY(4px); transition: opacity .4s .3s, transform .4s .3s; }
+  .ut-store.freed .ut-free { opacity: 1; transform: none; }
+  /* melding van Android bovenin */
+  .ut-heads { position: absolute; top: 22px; left: 6px; right: 6px; z-index: 7; padding: 8px 10px; border-radius: 16px; background: #f4f2f8; color: #1b1b1f; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); display: grid; gap: 2px; animation: utdown .35s ease both; transition: transform .15s; }
+  .ut-heads > b { font-size: 11px; }
+  .ut-heads small { color: #46464f !important; }
+  .ut-nh { display: flex; align-items: center; gap: 5px; font-size: 8.5px; color: #46464f; margin-bottom: 2px; }
+  .ut-nh b { font-weight: 600; } .ut-nh em { font-style: normal; opacity: .7; }
+  .ut-nh .ut-icon { width: 13px; height: 13px; border-radius: 4px; }
+  .ut-dlic { width: 13px; height: 13px; border-radius: 50%; background: #3a6ea5; color: #fff; display: grid; place-items: center; font: 700 9px/1 var(--f-body); }
+  @keyframes utdown { from { transform: translateY(-50px); opacity: 0; } }
+  .ut-prog { height: 4px; border-radius: 2px; background: #d9d7e0; overflow: hidden; margin-top: 4px; }
+  .ut-prog i { display: block; height: 100%; width: 0; background: #3a6ea5; transition: width .08s linear; }
+  /* de app Downloads van Android */
+  .ut-dl { position: absolute; inset: 20px 0 0; background: #fbf8fd; color: #1b1b1f; padding: 0 8px; animation: utfade .25s ease both; }
+  .ut-dlbar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 4px; font-size: 14px; }
+  .ut-dlbar b { flex: 1; font: 600 15px var(--f-body); }
+  .ut-dlday { display: block; margin: 8px 6px 4px; font-size: 9px; color: #46464f; font-weight: 600; }
+  .ut-row { display: flex; gap: 9px; align-items: center; padding: 7px 6px; border-radius: 12px; transition: transform .15s, filter .15s, background .2s; }
+  .ut-row b { display: block; font-size: 10.5px; font-weight: 600; }
+  .ut-row small { color: #46464f !important; }
+  .ut-fic { flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font: 800 7.5px var(--f-body); color: #fff; }
+  .ut-fic.apk { background: #e3f6ea; color: #3ddc84; }
+  .ut-fic.img { background: linear-gradient(135deg, #7fb6e8, #e8c37f); }
+  .ut-fic.pdf { background: #e2574c; }
+  .ut-apkic { width: 22px; height: 22px; fill: currentColor; color: #3ddc84; }
+  /* het installatievenster van Android */
+  .ut-inst { position: absolute; left: 8px; right: 8px; bottom: 14px; z-index: 5; padding: 14px; border-radius: 22px; background: #fbf8fd; color: #1b1b1f; animation: utup .3s ease both; }
+  .ut-ih { display: flex; align-items: center; gap: 8px; }
+  .ut-ih .ut-icon { width: 30px; height: 30px; border-radius: 8px; }
+  .ut-ih b { font: 600 14px var(--f-body); }
+  .ut-inst p { margin: 10px 0 12px; font-size: 10.5px; line-height: 1.4; color: #46464f; }
+  .ut-ib { display: flex; justify-content: flex-end; gap: 16px; font: 600 11px var(--f-body); color: #3a6ea5; }
+  .ut-ib span { padding: 4px 6px; border-radius: 8px; transition: transform .15s, background .15s; }
+  .ut-ib .pressed { background: rgba(58, 110, 165, .15); }
+  .ut-ind { height: 4px; border-radius: 2px; background: #d9d7e0; overflow: hidden; margin-bottom: 4px; }
+  .ut-ind i { display: block; width: 40%; height: 100%; background: #3a6ea5; animation: utind 1s ease-in-out infinite; }
+  @keyframes utind { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  /* weer in C.R.H: "Bijgewerkt" (zoals in de app) en de download gaat de prullenbak in */
+  .ut-done { position: absolute; left: 8px; right: 8px; top: 120px; z-index: 4; padding: 10px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 26px rgba(0, 0, 0, .22); display: grid; gap: 4px; animation: utup .35s ease both; }
+  .ut-dh { display: flex; align-items: center; gap: 7px; }
+  .ut-dh span { width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: var(--ink); display: grid; place-items: center; font: 700 10px var(--f-mono); }
+  .ut-dh b { font: 800 12px var(--f-display); }
+  .ut-clean { position: absolute; left: 0; right: 0; bottom: 34px; height: 120px; z-index: 4; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+  .ut-ground { position: absolute; left: 10px; right: 10px; bottom: 16px; height: 2px; background: var(--line); }
+  .ut-bin { position: absolute; right: 16px; bottom: 18px; width: 36px; height: 44px; fill: none; stroke: var(--fg); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .ut-lid { transform-origin: 6px 10px; }
+  .ut-walker { position: absolute; left: -70px; bottom: 18px; width: 72px; height: 66px; }
+  .ut-man { position: absolute; left: 0; bottom: 0; width: 38px; height: 66px; fill: none; stroke: var(--fg); stroke-width: 3; stroke-linecap: round; }
+  .ut-file { position: absolute; right: 0; bottom: 20px; width: 28px; height: 34px; border-radius: 5px; background: #e3f6ea; border: 1px solid #3ddc84; display: grid; place-items: center; align-content: center; gap: 0; transform: rotate(-8deg); }
+  .ut-file .ut-apkic { width: 16px; height: 16px; }
+  .ut-file small { font: 800 6.5px var(--f-mono); color: #1d7a45; }
+  .ut-leg1, .ut-leg2 { transform-origin: 20px 40px; }
+  /* het poppetje loopt naar de prullenbak met de download; daar gaat de klep open en valt hij erin */
+  .ut-clean.go .ut-walker { animation: utwalk 2.2s ease-in-out forwards; }
+  .ut-clean.go .ut-leg1 { animation: utstep .35s ease-in-out 6 alternate; }
+  .ut-clean.go .ut-leg2 { animation: utstep .35s ease-in-out 6 alternate-reverse; }
+  .ut-clean.go .ut-lid { animation: utlid 3.4s ease forwards; }
+  .ut-clean.go .ut-file { animation: utdrop 3.4s ease forwards; }
+  @keyframes utwalk { to { left: 110px; } } /* stopt vlak voor de prullenbak: de download hangt er precies boven */
+  @keyframes utstep { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+  @keyframes utlid { 0%, 55% { transform: none; } 65%, 85% { transform: rotate(-40deg); } 100% { transform: none; } }
+  @keyframes utdrop { 0%, 64% { transform: rotate(-8deg); opacity: 1; } 72% { transform: translate(2px, -12px) rotate(14deg); opacity: 1; } 88% { transform: translate(4px, 30px) rotate(40deg) scale(.55); opacity: 0; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ut-clean.go .ut-walker { animation-duration: .01s; } .ut-finger { transition: none; } }
   /* "… nieuw in week …" bij Huiswerk: zelfde vorm, in de accentkleur */
   .outbar.newbar { border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
   .outbar.newbar b { color: var(--accent-text); }
@@ -2006,6 +2128,8 @@
       requestAnimationFrame(() => { ghost.style.transform = `translateX(${-dir * 28}%)`; ghost.style.opacity = '0'; });
       setTimeout(() => ghost.remove(), 340);
     }
+    /* uitgelogd bij school en je gaat naar een tabblad dat die inlog nodig heeft: nu pas vragen */
+    if (S.schoolOut && needsSchool(tab)) setTimeout(() => promptLogin(!!S.simOut), 350);
   }
   function render() {
     updateNav();
@@ -2090,10 +2214,10 @@
     S.loginAsked = true;
     /* eerst navragen of je echt bent uitgelogd (geen vals alarm, bijv. net na het inloggen) */
     if (!sim && !(await checkOut())) { S.loginAsked = false; S.schoolOut = false; return; }
-    /* bevestigd: het vakje bovenaan het rooster laten zien. Alleen opnieuw tekenen als het rooster uit Zermelo komt;
-       Huiswerk (en een rooster uit het portaal) laat zelf al het scherm "Je bent uitgelogd" zien, dan geen venster erover */
     S.schoolOut = true;
-    if (S.tab === 'rooster' && zm && !S.zmNeedLogin && !sh.querySelector('.modal, .panel, .ov')) render();
+    /* alleen vragen op een tabblad dat de schoollogin nodig heeft (Huiswerk, Cijfers, en het rooster als het van het
+       portaal komt). Elders (bijv. het Zermelo-rooster) nog niet: dan vraagt go() het zodra je zo'n tabblad opent */
+    if (!needsSchool(S.tab)) { S.loginAsked = false; return; }
     if (sh.querySelector('.modal.relog') || main.querySelector('.center [data-a=login]')) return;
     reloginSheet('relog', 'Opnieuw inloggen bij school',
       'Je bent uitgelogd bij het leerlingportaal. Log opnieuw in om je cijfers en huiswerk bij te werken.' + (zm ? ' Je Zermelo-rooster blijft gewoon gekoppeld.' : ''),
@@ -2112,10 +2236,13 @@
       'Inloggen bij Zermelo', zmRelogin);
   }
   /* blijvend vakje bovenaan Rooster en Huiswerk zolang je ergens uitgelogd bent; tik = opnieuw inloggen (alleen daar) */
+  /* tabbladen die de schoollogin (leerlingportaal) nodig hebben: Huiswerk en Cijfers, en het rooster alleen als het niet
+     uit Zermelo komt (geen koppeling, of uitgelogd bij Zermelo: dan toont de app het rooster van het portaal) */
+  function needsSchool(tab) { return tab === 'huiswerk' || tab === 'cijfers' || (tab === 'rooster' && (!zm || S.zmNeedLogin)); }
   function outBar() {
     let h = '';
     if ((zm || DEMO) && S.zmNeedLogin) h +=`<button class="outbar" data-a="relogzm"><b>Uitgelogd bij Zermelo</b><span>Tik om opnieuw in te loggen ›</span></button>`;
-    if (S.schoolOut) h += `<button class="outbar" data-a="relogschool"><b>Uitgelogd bij school</b><span>Tik om opnieuw in te loggen ›</span></button>`;
+    if (S.schoolOut && needsSchool(S.tab)) h += `<button class="outbar" data-a="relogschool"><b>Uitgelogd bij school</b><span>Tik om opnieuw in te loggen ›</span></button>`;
     return h;
   }
   function errBox(e) { return `<div class="err">${esc(e && e.message ? e.message : e)}</div>`; }
@@ -2933,12 +3060,25 @@
     /* eerst alles opmeten, dan schrijven (anders rekende de browser na elk vakje de hele tabel opnieuw uit) */
     /* need: hoogte van wat erin staat (vak, lokaal, tijd), zodat de tijd nooit wordt afgesneden */
     const need = cell => { const k = [...cell.children].filter(x => getComputedStyle(x).position !== 'absolute'); return k.reduce((s, x) => s + x.offsetHeight, 0) + 4; };
-    const todo = [...wk.querySelectorAll('.wkc[data-kort]')].map(cell => ({ cell, top: weekY(wk, +cell.dataset.ka), bottom: weekY(wk, +cell.dataset.kb, true), off: cell.offsetTop, min: need(cell) }));
-    todo.forEach(({ cell, top, bottom, off, min }) => {
-      if (top == null || bottom == null) return;
-      const h = Math.max(26, min, Math.round(bottom - top - 2));
-      cell.style.minHeight = cell.style.height = h + 'px';
-      cell.style.transform = `translateY(${Math.round(top - off + 1)}px)`;
+    const todo = [...wk.querySelectorAll('.wkc[data-kort]')].map(cell => ({ cell, ka: +cell.dataset.ka, kb: +cell.dataset.kb, day: String(cell.dataset.les || '').split(':')[0], top: weekY(wk, +cell.dataset.ka), bottom: weekY(wk, +cell.dataset.kb, true), off: cell.offsetTop, min: need(cell) }))
+      .filter(t => t.top != null && t.bottom != null);
+    if (!todo.length) return;
+    /* alle verkorte vakjes even hoog, met overal dezelfde ruimte ertussen. Op tijd uitgerekend werden ze 33 tot 38 px,
+       omdat de uren links niet even lang zijn (50 of 45 minuten). Hoogte: het gemiddelde, maar minstens wat erin staat */
+    const GAP = 3;
+    const H = Math.max(26, ...todo.map(t => t.min), Math.round(todo.reduce((s, t) => s + (t.bottom - t.top - GAP), 0) / todo.length));
+    const byDay = {};
+    todo.forEach(t => { (byDay[t.day] = byDay[t.day] || []).push(t); });
+    Object.values(byDay).forEach(col => {
+      col.sort((a, b) => a.ka - b.ka);
+      let prev = null;
+      col.forEach(t => {
+        /* direct na de vorige les: precies GAP eronder. Na een pauze: weer op de tijd (maar nooit over de vorige heen) */
+        const top = prev && t.ka <= prev.kb ? prev.y + H + GAP : Math.max(t.top, prev ? prev.y + H + GAP : -Infinity);
+        t.cell.style.minHeight = t.cell.style.height = H + 'px';
+        t.cell.style.transform = `translateY(${Math.round(top - t.off + 1)}px)`;
+        prev = { y: top, kb: t.kb };
+      });
     });
   }
   function placeNowLine() {
@@ -4020,8 +4160,137 @@
     attempt();
   }
   const LATER = [[3600000, '1 uur'], [86400000, '1 dag'], [3 * 86400000, '3 dagen'], [7 * 86400000, '1 week']];
+  /* ---------- uitleg bijwerken (Android): één keer, als animatie in een telefoontje ----------
+     Zo echt mogelijk: het echte updatevenster van C.R.H, de downloadmelding van Android bovenin, de app Downloads,
+     het installatievenster van Android, en daarna C.R.H zelf met "Bijgewerkt" en een poppetje dat de download in de
+     prullenbak gooit. Ook af te spelen bij Ontwikkelaar */
+  function updTutorial(onDone) {
+    /* de eerste keer helemaal afspelen (geen overslaan); heb je hem al eens gezien, dan mag je hem overslaan */
+    const seen = !!ls.get('cp:updTut', 0);
+    const m = document.createElement('div');
+    m.className = 'modal ut';
+    m.innerHTML = `<div class="sheet"><h3>Zo werkt bijwerken</h3>
+      <div class="ut-phone"><div class="ut-scr"></div><div class="ut-finger"></div></div>
+      <p class="ut-cap" aria-live="polite"></p>
+      <div class="row ut-end" style="display:none"><button class="btn ghost" data-a="again" style="flex:1">Opnieuw</button><button class="btn" data-a="ok" style="flex:1">Begrepen</button></div>
+      ${seen ? '<button class="linkbtn ut-skip" data-a="skip" style="text-align:center;border-bottom:0;color:var(--muted);font-size:13px">Overslaan</button>' : '<div class="ut-skip" aria-hidden="true"></div>'}</div>`;
+    app.appendChild(m);
+    const scr = m.querySelector('.ut-scr'), fing = m.querySelector('.ut-finger'), cap = m.querySelector('.ut-cap');
+    const found = ls.get('cp:updFound', null) || {}, v = found.v || '2.8.0', cur = appVer() || '2.7.9', file = 'C.R.H-v' + v + '.apk';
+    const notes = (String(found.notes || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 2).join('\n')) || '- Kleine verbeteringen en fixes';
+    const n = now(), clock = pad(n.getHours()) + ':' + pad(n.getMinutes());
+    const icon = `<img class="ut-icon" src="${ASSET('mark.png')}" alt="">`;
+    const status = `<div class="ut-status"><span>${clock}</span><span class="ut-sicons"><i></i><i></i><b></b></span></div>`;
+    const apkIc = '<svg class="ut-apkic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18c0-3.3 2.7-6 6-6s6 2.7 6 6z"/><path d="M8 11.5 6.6 9.4M16 11.5l1.4-2.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="9.6" cy="15.3" r=".9" fill="#fff"/><circle cx="14.4" cy="15.3" r=".9" fill="#fff"/></svg>';
+    let run = 0;
+    const close = () => { run++; m.remove(); ls.set('cp:updTut', 1); if (onDone) onDone(); };
+    m.querySelector('[data-a=ok]').onclick = close;
+    m.querySelector('[data-a=again]').onclick = () => play();
+    if (seen) m.querySelector('[data-a=skip]').onclick = close;
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    /* vinger naar een knop in het scherm en tikken */
+    const tapOn = async (sel, id) => {
+      const t = scr.querySelector(sel);
+      if (!t || id !== run) return;
+      const p = m.querySelector('.ut-phone').getBoundingClientRect(), b = t.getBoundingClientRect();
+      fing.style.opacity = '1';
+      fing.style.transform = `translate(${b.left - p.left + b.width / 2 - 14}px, ${b.top - p.top + b.height / 2 - 14}px)`;
+      await sleep(700); if (id !== run) return;
+      /* indrukken en weer loslaten: even kleiner en dan terug (blijft niet ingedrukt staan) */
+      fing.classList.add('tap'); t.classList.remove('pressed'); void t.offsetWidth; t.classList.add('pressed');
+      await sleep(420); fing.classList.remove('tap'); fing.style.opacity = '0';
+    };
+    const say = (nr, text) => { cap.innerHTML = `<span><b class="ut-nr">${nr}</b> ${text}</span>`; };
+    /* het rooster van C.R.H, versimpeld, als achtergrond */
+    const appBg = `<div class="ut-app"><div class="ut-hd">${icon}<b>Rooster</b></div>
+      <div class="ut-wk"><i></i><i></i><i></i><i></i><i></i></div>
+      ${[0, 1, 2, 3].map(() => '<div class="ut-les"><b></b><span></span><i></i></div>').join('')}
+      <div class="ut-nav"><i class="on"></i><i></i><i></i><i></i></div></div>`;
+    async function play() {
+      const id = ++run;
+      m.querySelector('.ut-end').style.display = 'none'; m.querySelector('.ut-skip').style.display = '';
+      fing.style.opacity = '0'; fing.style.transform = 'translate(170px, 400px)';
+
+      /* 1: het echte updatevenster */
+      say(1, 'C.R.H laat weten dat er een nieuwe versie is. Tik op <b>Nu bijwerken</b>.');
+      scr.innerHTML = status + appBg + `<div class="ut-dim"></div><div class="ut-sheet">
+        <b class="h">Nieuwe versie: ${esc(v)}</b>
+        <small>Je hebt nu ${esc(cur)} · download 0,5 MB. Je cijfers, reminders en instellingen blijven gewoon staan.</small>
+        <div class="ut-notes">${esc(notes).replace(/\n/g, '<br>')}</div>
+        <div class="ut-btn" data-t="go">Nu bijwerken</div>
+        <small class="ut-msg"></small>
+        <small class="lbl">Nu geen tijd? Herinner me over</small>
+        <div class="ut-seg"><i class="on">1 uur</i><i>1 dag</i><i>3 dagen</i><i>1 week</i></div>
+        <div class="ut-btn ghost">Later herinneren</div></div>`;
+      await sleep(1300); await tapOn('[data-t=go]', id); if (id !== run) return;
+
+      /* 2: Android downloadt: melding bovenin met de voortgang */
+      say(2, 'Android downloadt de nieuwe versie. Bovenin zie je hoe ver hij is.');
+      scr.querySelector('[data-t=go]').classList.add('off');
+      const msg = scr.querySelector('.ut-msg');
+      scr.insertAdjacentHTML('beforeend', `<div class="ut-heads"><div class="ut-nh"><span class="ut-dlic">↓</span><b>Downloads</b><em>nu</em></div>
+        <b>C.R.H bijwerken</b><small class="ut-np">${esc(file)} · 0%</small><div class="ut-prog"><i></i></div></div>`);
+      const bar = scr.querySelector('.ut-prog i'), np = scr.querySelector('.ut-np');
+      for (let i = 0; i <= 100; i += 5) {
+        if (id !== run) return;
+        bar.style.width = i + '%'; np.textContent = file + ' · ' + i + '%'; msg.textContent = 'Downloaden… ' + i + '%';
+        await sleep(90);
+      }
+      await sleep(400); if (id !== run) return;
+
+      /* 3: klaar: de melding "Update klaar om te installeren", tik erop: Downloads gaat open */
+      say(3, 'Klaar! Tik op de melding <b>Update klaar om te installeren</b> (of op <b>Open Downloads</b> in C.R.H).');
+      msg.textContent = 'Gedownload! Tik op Open Downloads…';
+      scr.querySelector('[data-t=go]').classList.remove('off'); scr.querySelector('[data-t=go]').textContent = 'Open Downloads';
+      scr.querySelector('.ut-heads').outerHTML = `<div class="ut-heads" data-t="note"><div class="ut-nh">${icon}<b>C.R.H</b><em>nu</em></div>
+        <b>Update klaar om te installeren</b><small>Tik hier, dan op ${esc(file)} en kies Installeren.</small></div>`;
+      await sleep(1500); await tapOn('[data-t=note]', id); if (id !== run) return;
+
+      say(3, 'Tik in <b>Downloads</b> op de nieuwe versie.');
+      scr.innerHTML = status + `<div class="ut-dl"><div class="ut-dlbar"><span>←</span><b>Downloads</b><span>⌕</span></div>
+        <small class="ut-dlday">Vandaag</small>
+        <div class="ut-row" data-t="apk"><span class="ut-fic apk">${apkIc}</span><span><b>${esc(file)}</b><small>0,5 MB · ${clock}</small></span></div>
+        <small class="ut-dlday">Eerder</small>
+        <div class="ut-row"><span class="ut-fic img"></span><span><b>IMG_2041.jpg</b><small>2,1 MB · gisteren</small></span></div>
+        <div class="ut-row"><span class="ut-fic pdf">PDF</span><span><b>Lestijden.pdf</b><small>140 kB · 12 nov.</small></span></div></div>`;
+      await sleep(1200); await tapOn('[data-t=apk]', id); if (id !== run) return;
+
+      /* 4: het installatievenster van Android */
+      say(4, 'Android vraagt of je wilt bijwerken. Kies <b>Installeren</b>: het is een update, dus je gegevens blijven staan.');
+      scr.insertAdjacentHTML('beforeend', `<div class="ut-dim"></div><div class="ut-inst">
+        <div class="ut-ih">${icon}<b>C.R.H</b></div>
+        <p>Wil je deze app updaten? Je bestaande gegevens blijven bewaard.</p>
+        <div class="ut-ib"><span>Annuleren</span><span class="go" data-t="inst">Installeren</span></div></div>`);
+      await sleep(1500); await tapOn('[data-t=inst]', id); if (id !== run) return;
+      const inst = scr.querySelector('.ut-inst');
+      inst.innerHTML = `<div class="ut-ih">${icon}<b>C.R.H</b></div><p>Installeren…</p><div class="ut-ind"><i></i></div>`;
+      await sleep(1800); if (id !== run) return;
+      inst.innerHTML = `<div class="ut-ih">${icon}<b>C.R.H</b></div><p>App geïnstalleerd.</p><div class="ut-ib"><span>Gereed</span><span class="go" data-t="open">Openen</span></div>`;
+      await sleep(900); await tapOn('[data-t=open]', id); if (id !== run) return;
+
+      /* 5: C.R.H gaat open: "Bijgewerkt", en de download gaat de prullenbak in */
+      say(5, 'C.R.H is bijgewerkt. De download heb je niet meer nodig: die gooit de app zelf weg.');
+      scr.innerHTML = status + appBg + `<div class="ut-done"><div class="ut-dh"><span>✓</span><b>Bijgewerkt naar ${esc(v)}</b></div>
+        <small>De update is gelukt. Je cijfers, reminders en instellingen staan er nog.</small></div>
+        <div class="ut-store"><div class="ut-sh"><b>Opslag</b><small class="ut-sv">Downloads · 12,5 MB</small></div><div class="ut-sb"><i></i></div><small class="ut-free">0,5 MB vrijgemaakt</small></div>
+        <div class="ut-clean"><div class="ut-ground"></div>
+          <svg class="ut-bin" viewBox="0 0 40 48" aria-hidden="true"><path class="ut-lid" d="M4 10h32M15 10V6h10v4"/><path d="M8 14l3 30h18l3-30M16 20v18M24 20v18"/></svg>
+          <div class="ut-walker"><div class="ut-file">${apkIc}<small>APK</small></div>
+            <svg class="ut-man" viewBox="0 0 40 70" aria-hidden="true"><circle cx="20" cy="9" r="7"/><path d="M20 16v24M20 24l14-4M20 24l-10 10"/><path class="ut-leg1" d="M20 40l-8 22"/><path class="ut-leg2" d="M20 40l8 22"/></svg></div></div>`;
+      await sleep(700); if (id !== run) return;
+      scr.querySelector('.ut-clean').classList.add('go');
+      /* zodra de download in de prullenbak ligt: de opslag wordt een stukje leger */
+      await sleep(2700); if (id !== run) return;
+      scr.querySelector('.ut-store').classList.add('freed');
+      scr.querySelector('.ut-sv').textContent = 'Downloads · 12,0 MB';
+      await sleep(1900); if (id !== run) return;
+      cap.innerHTML = '<span><b class="ut-nr">✓</b> Zo werkt het. De volgende keer ga je zelf door deze stappen.</span>';
+      m.querySelector('.ut-end').style.display = ''; m.querySelector('.ut-skip').style.display = 'none';
+    }
+    play();
+  }
   function updSheet(u) {
-    let later = 86400000;
+    let later = 3600000; /* standaard 1 uur */
     const m = document.createElement('div');
     m.className = 'modal upd';
     m.innerHTML = `<div class="sheet"><h3>Nieuwe versie: ${esc(u.v)}</h3>
@@ -4048,6 +4317,8 @@
       msg.textContent = IOS ? 'SideStore openen…' : 'Downloaden…';
       if (!IOS) ls.set('cp:updDl', 1); /* na de update: tip om de download op te ruimen */
       Native.installUpdate(u.url);
+      /* de eerste keer: de uitleg erover (de download loopt ondertussen gewoon door) */
+      if (!IOS && !ls.get('cp:updTut', 0)) updTutorial();
     };
     window.__cpUpd = (st, pct) => {
       if (st === 'busy') { go.disabled = true; msg.textContent = 'Downloaden… ' + (pct || 0) + '%'; return; }
@@ -4323,7 +4594,7 @@
       <div class="row" style="margin-top:4px;justify-content:flex-start"><button class="btn" data-a="canarynow">Installeer nieuwste canary</button><button class="btn ghost" data-a="canarypick">Kies een versie (normaal/canary)…</button></div>
       <label class="lbl sec">Update</label>
       <div class="small muted" style="margin-top:6px">Toont het updatevenster met de nieuwste versie van GitHub, ook als je die al hebt (dan wordt dezelfde versie opnieuw geïnstalleerd).</div>
-      <div class="row" style="margin-top:8px;justify-content:flex-start"><button class="btn" data-a="devupd">Simuleer update</button></div>
+      <div class="row" style="margin-top:8px;justify-content:flex-start"><button class="btn" data-a="devupd">Simuleer update</button><button class="btn ghost" data-a="devtut">Speel update-uitleg</button></div>
       <label class="lbl sec">Nieuwe gebruiker</label>
       ${ls.get('cp:simBackup', null) ? `<div class="small" style="margin-top:6px;color:var(--accent-text);font-weight:700">Simulatie actief</div>
         <div class="row" style="margin-top:8px;justify-content:flex-start"><button class="btn" data-a="simstop">Stoppen en alles terugzetten</button></div>`
@@ -4430,12 +4701,12 @@
     }
     /* simuleer uitgelogd: zet dezelfde vlaggen als bij echt uitloggen en toon het venster (ook in de preview) */
     const outSchool = main.querySelector('[data-a=simoutschool]'), outZm = main.querySelector('[data-a=simoutzm]'), outStop = main.querySelector('[data-a=simoutstop]');
-    if (outSchool) outSchool.onclick = () => { S.schoolOut = true; S.loginAsked = false; promptLogin(true); redraw(); };
+    if (outSchool) outSchool.onclick = () => { S.schoolOut = true; S.simOut = true; S.loginAsked = false; promptLogin(true); toast('Uitgelogd bij school (simulatie): open Huiswerk of Cijfers, daar komt de vraag'); redraw(); };
     if (outZm) outZm.onclick = () => {
       if (!zm && !DEMO) { toast('Koppel eerst Zermelo'); return; }
       S.zmNeedLogin = true; S.zmLoginAsked = false; promptZermelo(true); redraw();
     };
-    if (outStop) outStop.onclick = () => { S.schoolOut = false; S.zmNeedLogin = false; S.loginAsked = false; S.zmLoginAsked = false; S.rooster = {}; sh.querySelectorAll('.modal.relog, .modal.relogzm').forEach(x => x.remove()); toast('Weer ingelogd (simulatie gestopt)'); redraw(); };
+    if (outStop) outStop.onclick = () => { S.schoolOut = false; S.simOut = false; S.zmNeedLogin = false; S.loginAsked = false; S.zmLoginAsked = false; S.rooster = {}; sh.querySelectorAll('.modal.relog, .modal.relogzm').forEach(x => x.remove()); toast('Weer ingelogd (simulatie gestopt)'); redraw(); };
     const dc = main.querySelector('[data-a=devcrash]');
     if (dc) dc.onclick = () => { if (Native && Native.devCrash) { Native.devCrash(); if (IOS) toast('Testfoutmelding verstuurd naar de developer'); } else toast('Testcrash (alleen in de app)'); };
     const sn = main.querySelector('[data-a=simnew]');
@@ -4461,6 +4732,7 @@
       checkUpdate(true);
     };
     main.querySelector('[data-a=canarypick]').onclick = pickRelease;
+    main.querySelector('[data-a=devtut]').onclick = () => updTutorial();
     main.querySelector('[data-a=devupd]').onclick = () => {
       if (canUpdate()) return checkUpdate(true, true);
       updSheet({ v: '9.9.9', url: '', notes: '- Voorbeeld van wat er nieuw is\n- Nog een regel', size: 580000 });
