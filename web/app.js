@@ -1136,12 +1136,12 @@
   .app.light .les.now { border-color: transparent; box-shadow: var(--sh), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }
   .app.light .stat + .stat { border-left-color: var(--line); }
   .app.light nav.tabs { border-top-color: transparent; box-shadow: 0 -6px 20px rgb(60 45 10 / .07); }
-  .app.light .modal { background: rgb(40 32 15 / .35); }
+  .app.light .modal, .app.light .mghost { background: rgb(40 32 15 / .35); } /* ook de sluit-kopie, anders flitste het donker */
   .app.light .nowline, .app.light .nowdot { background: var(--accent-text); box-shadow: none; }
   .app.light .todaycol { background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .app.light .calc-entry { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
   .app.light .card-box.hw + .card-box.hw { margin-top: 8px; } /* met schaduwen hebben losse kaarten wat lucht nodig */
-  .app.light .check { border-color: #d9d4c8; }
+  .app.light .check { border-color: #8f897d; } /* goed zichtbaar op wit (contrast ±3,5:1), net als in zwart */
   .app.light .vk-chip { color: var(--fg); background: color-mix(in srgb, var(--accent) 30%, rgb(255 255 255 / .5)); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
 
   /* cijfers */
@@ -1306,6 +1306,16 @@
   .ut-ind { height: 4px; border-radius: 2px; background: #d9d7e0; overflow: hidden; margin-bottom: 4px; }
   .ut-ind i { display: block; width: 40%; height: 100%; background: #3a6ea5; animation: utind 1s ease-in-out infinite; }
   @keyframes utind { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  /* zwart thema: dan staat je telefoon meestal ook donker, dus de schermen van Android ook donker (zoals echt) */
+  .app:not(.light) .ut-heads, .app:not(.light) .ut-inst { background: #2b2930; color: #e6e1e5; }
+  .app:not(.light) .ut-dl { background: #141218; color: #e6e1e5; }
+  .app:not(.light) .ut-heads small, .app:not(.light) .ut-nh, .app:not(.light) .ut-row small, .app:not(.light) .ut-dlday, .app:not(.light) .ut-inst p { color: #cac4d0 !important; }
+  .app:not(.light) .ut-prog, .app:not(.light) .ut-ind { background: #49454f; }
+  .app:not(.light) .ut-prog i, .app:not(.light) .ut-ind i { background: #a8c7fa; }
+  .app:not(.light) .ut-ib { color: #a8c7fa; }
+  .app:not(.light) .ut-ib .pressed { background: rgba(168, 199, 250, .16); }
+  .app:not(.light) .ut-dlic { background: #a8c7fa; color: #062e6f; }
+  .app:not(.light) .ut-fic.apk { background: #1f3a2a; }
   /* weer in C.R.H: "Bijgewerkt" (zoals in de app) en de download gaat de prullenbak in */
   .ut-done { position: absolute; left: 8px; right: 8px; top: 120px; z-index: 4; padding: 10px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 26px rgba(0, 0, 0, .22); display: grid; gap: 4px; animation: utup .35s ease both; }
   .ut-dh { display: flex; align-items: center; gap: 7px; }
@@ -1681,6 +1691,21 @@
   /* is het venster langer dan het scherm, dan scrollen in plaats van de onderdelen platdrukken
      (anders werden bijv. de knoppen Zwart/Wit 0 pixels hoog en dus onzichtbaar) */
   .sheet > * { flex-shrink: 0; }
+  /* openen: het venster groeit vanaf de plek waar je tikte (--ox/--oy, zie growFromTap), de achtergrond komt rustig op */
+  .modal { animation: mfade .22s ease both; }
+  .modal > .sheet { transform-origin: var(--ox, 50%) var(--oy, 50%); animation: mgrow .3s cubic-bezier(.2, .9, .3, 1.08) both; }
+  @keyframes mfade { from { background: rgba(0, 0, 0, 0); } }
+  /* titel bovenin bij een ander tabblad */
+  .tswap { animation: tswap .34s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes tswap { from { opacity: 0; transform: translateY(10px); filter: blur(2px); } }
+  @media (prefers-reduced-motion: reduce) { .tswap { animation: none; } }
+  @keyframes mgrow { from { transform: scale(.82); opacity: 0; } }
+  /* dichtgaan: een stille kopie van het venster krimpt en vervaagt (zie Element.prototype.remove) */
+  .mghost { position: absolute; inset: 0; background: rgba(0,0,0,.72); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 50; padding: 16px; pointer-events: none; animation: mfadeout .2s ease forwards; }
+  .mghost > .sheet { transform-origin: var(--ox, 50%) var(--oy, 50%); animation: mshrink .2s cubic-bezier(.4, 0, 1, 1) forwards; }
+  @keyframes mfadeout { to { background: rgba(0, 0, 0, 0); } }
+  @keyframes mshrink { to { transform: scale(.86); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .modal, .modal > .sheet { animation: none; } }
   .sheet h3 { margin: 0; font: 800 20px var(--f-display); display: flex; align-items: center; gap: 10px; }
   .sheet .lbl { margin-top: 4px; }
   @keyframes pop { from { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.06); } }
@@ -1867,7 +1892,45 @@
     if (!s.dataset.fw) { s.dataset.fw = '1'; s.addEventListener('scroll', () => fadeRow(s), { passive: true }); }
   });
   let scrollRowsQ = 0;
-  new MutationObserver(() => { if (!scrollRowsQ) scrollRowsQ = requestAnimationFrame(() => { scrollRowsQ = 0; markScrollRows(); }); }).observe(sh, { childList: true, subtree: true });
+  /* sluiten: een venster verdwijnt niet in één keer maar krimpt en vervaagt (terug naar waar het vandaan kwam).
+     Het echte venster gaat meteen weg (de rest van de app ziet het dus direct als dicht); een stille kopie ervan
+     speelt het wegkrimpen af. Werkt overal waar een venster met .remove() wordt gesloten */
+  const removeNow = Element.prototype.remove;
+  Element.prototype.remove = function () {
+    if (this.classList && this.classList.contains('modal') && this.isConnected && this.getRootNode() === sh && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const g = this.cloneNode(true), s = this.querySelector(':scope > .sheet'), gs = g.querySelector(':scope > .sheet');
+      g.className = this.className.replace(/\bmodal\b/, 'mghost'); /* eigen klassen (bijv. .ut) houden, zodat hij er hetzelfde uitziet */
+      g.setAttribute('aria-hidden', 'true');
+      g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+      if (s && gs) gs.scrollTop = s.scrollTop;
+      this.after(g);
+      if (s && gs) gs.scrollTop = s.scrollTop;
+      setTimeout(() => removeNow.call(g), 220);
+    }
+    return removeNow.call(this);
+  };
+  /* een venster laten groeien vanaf de plek waar je net tikte (bijv. op een les, docent of herinnering) */
+  let lastTap = null;
+  /* alleen tikken op iets aantikbaars telt (een knop, les, docent of herinnering), en alleen als het venster meteen opengaat */
+  sh.addEventListener('pointerdown', e => { lastTap = e.target.closest && e.target.closest('button, a, [data-les], [data-doc], [data-bell], [role=button]') ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; }, { capture: true, passive: true });
+  const growFromTap = m => {
+    const s = m.querySelector(':scope > .sheet');
+    if (!s || !lastTap || Date.now() - lastTap.t > 700) return;
+    const b = s.getBoundingClientRect();
+    if (!b.width) return;
+    s.style.setProperty('--ox', Math.max(0, Math.min(b.width, lastTap.x - b.left)) + 'px');
+    s.style.setProperty('--oy', Math.max(0, Math.min(b.height, lastTap.y - b.top)) + 'px');
+  };
+  new MutationObserver(muts => {
+    let rows = false;
+    muts.forEach(mu => mu.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.classList.contains('modal')) growFromTap(n);
+      if (!rows && (n.matches('.seg') || n.querySelector('.seg'))) rows = true;
+    }));
+    /* alleen opnieuw kijken als er rijtjes bij zijn gekomen (niet bij elke kleine wijziging, zoals de voortgang van een animatie) */
+    if (rows && !scrollRowsQ) scrollRowsQ = requestAnimationFrame(() => { scrollRowsQ = 0; markScrollRows(); });
+  }).observe(sh, { childList: true, subtree: true });
 
   /* het vakje "Uitgelogd bij …": opnieuw inloggen, alleen bij die ene */
   sh.querySelector('.app').addEventListener('click', e => {
@@ -2003,7 +2066,13 @@
 
   const MONTH_FULL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
   function setHeader(t) {
-    title.innerHTML = t;
+    /* andere titel (ander tabblad): de nieuwe schuift rustig omhoog in beeld in plaats van in één keer te verspringen */
+    if (title.dataset.t !== t) {
+      const had = title.dataset.t != null;
+      title.dataset.t = t;
+      title.innerHTML = t;
+      if (had) { title.classList.remove('tswap'); void title.offsetWidth; title.classList.add('tswap'); }
+    }
     const d = now();
     /* welkom met je voornaam (uit het portaal), anders alleen de datum */
     const first = S.grades && S.grades.student ? S.grades.student.trim().split(/\s+/)[0] : '';
@@ -2129,7 +2198,7 @@
       setTimeout(() => ghost.remove(), 340);
     }
     /* uitgelogd bij school en je gaat naar een tabblad dat die inlog nodig heeft: nu pas vragen */
-    if (S.schoolOut && needsSchool(tab)) setTimeout(() => promptLogin(!!S.simOut), 350);
+    if (S.schoolOut && !S.loginAsked && needsSchool(tab)) setTimeout(() => promptLogin(!!S.simOut), 350);
   }
   function render() {
     updateNav();
@@ -2752,10 +2821,10 @@
     const diff = Math.round((monday - thisMon) / 6048e5);
     const rel = diff === 0 ? 'Deze week' : diff === 1 ? 'Volgende week' : diff === -1 ? 'Vorige week' : 'Week van ' + monday.getDate() + '/' + (monday.getMonth() + 1);
     const t = now(), atToday = monday.getTime() === defaultMonday().getTime() && (which !== 'r' || S.rView === 'week' || !S.rDay || sameDay(new Date(S.rDay), t) || t.getDay() % 6 === 0);
-    return `<div class="weeknav"><button class="ibtn" data-w="${which}" data-d="-7">‹</button>
+    return `<div class="weeknav"><button class="ibtn" data-w="${which}" data-d="-7" aria-label="Vorige week">‹</button>
       <div class="lbl">${rel}<small>${monday.getDate()}/${monday.getMonth() + 1} t/m ${fri.getDate()}/${fri.getMonth() + 1} · week ${isoWeek(monday)}</small></div>
       ${atToday ? '' : `<button class="ibtn" data-today="${which}" style="width:auto;padding:0 10px;font-size:13px;font-weight:700">Vandaag</button>`}
-      <button class="ibtn" data-w="${which}" data-d="7">›</button></div>`;
+      <button class="ibtn" data-w="${which}" data-d="7" aria-label="Volgende week">›</button></div>`;
   }
   function bindWeekNav(key, rerender) {
     main.querySelectorAll('[data-w]').forEach(b => {
