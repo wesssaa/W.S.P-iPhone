@@ -1850,7 +1850,16 @@
   .mghost { position: absolute; inset: 0; background: rgba(0,0,0,.72); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 50; padding: 16px; pointer-events: none; animation: mfadeout .2s ease forwards; }
   .mghost > .sheet { transform-origin: var(--ox, 50%) var(--oy, 50%); animation: mshrink .2s cubic-bezier(.4, 0, 1, 1) forwards; }
   @keyframes mfadeout { to { background: rgba(0, 0, 0, 0); } }
+  /* sluiten: het vakje krimpt terug en vervaagt (zoals altijd). In de kopie alles binnenin stilzetten: anders begon de
+     "pop" van het grote cijfer opnieuw (schokkerig); het cijfer vervaagt alleen, iets sneller dan het vakje */
   @keyframes mshrink { to { transform: scale(.86); opacity: 0; } }
+  .mghost > .sheet * { animation: none !important; transition: none !important; }
+  .mghost > .sheet .rb-grade { animation: rbfade .14s ease forwards !important; }
+  @keyframes rbfade { to { opacity: 0; } }
+  /* het unbox-scherm na het openen: vervagen in plaats van in één keer weg */
+  .ov.ov-out { animation: ovout .22s ease forwards; pointer-events: none; }
+  .ov.ov-out * { animation-play-state: paused !important; }
+  @keyframes ovout { to { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .modal, .modal > .sheet { animation: none; } }
   .sheet h3 { margin: 0; font: 800 20px var(--f-display); display: flex; align-items: center; gap: 10px; }
   .sheet .lbl { margin-top: 4px; }
@@ -2752,7 +2761,14 @@
         ov.querySelector('.ub-pills').innerHTML = PILLS.map(([t]) => `<span class="ub-pill">${esc(t)}</span>`).join('');
         final();
       }
-      function next() { if (stage === 3) return; stage = 3; ov.remove(); resolve('done'); }
+      function next() {
+        if (stage === 3) return;
+        stage = 3;
+        /* vervagen; de app gaat meteen verder (het scherm eronder is al klaar) */
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) ov.remove();
+        else { ov.classList.add('ov-out'); setTimeout(() => ov.remove(), 240); }
+        resolve('done');
+      }
       function final() {
         if (stage >= 2) return;
         stage = 2;
@@ -4398,6 +4414,8 @@
 
   /* ---------- ontwikkelaar (achter een code) ---------- */
   function toast(msg) {
+    /* een nieuwe melding vervangt de vorige: anders stapelden ze bij vaak vernieuwen, en de schaduwen dus ook */
+    app.querySelectorAll('.toast').forEach(x => x.remove());
     const t = document.createElement('div');
     t.className = 'toast';
     t.textContent = msg;
@@ -5555,7 +5573,7 @@
     if (tm) { if (ls.get('cp:terms', 0) === TERMS_VERSION) { tm.remove(); return true; } return false; }
     const pn = sh.querySelector('.panel');
     if (pn && !sh.querySelector('.modal')) { pn.closePanel(); return true; }
-    const ov = sh.querySelector('.ov');
+    const ov = sh.querySelector('.ov:not(.ov-out)'); /* een unbox-scherm dat al aan het vervagen is telt niet meer */
     if (ov) { const nx = ov.querySelector('.ub-next:not([hidden])'); if (nx) nx.click(); return true; }
     const m = sh.querySelector('.modal');
     if (m) { m.remove(); return true; }
