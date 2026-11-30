@@ -169,6 +169,12 @@
           code: d.Toetscode || '', soort: d.Toetssoort || '', weging: d.Weging || '',
           datum: d['Laatst gewijzigd op'] || '', herk: d.Herkansing || ''
         };
+        /* deelcijfer van een SO-blok: onthouden bij welk blok het hoort. Het blok telt als geheel mee (met zijn eigen
+           weging), de deelcijfers niet los; zo staat het ook in het portaal */
+        if (nested) {
+          const tb = wrap.parentElement.closest('.triggerBubble'), ba = tb && tb.querySelector(':scope > a.result__figure');
+          if (ba) { const bd = details(ba); g.blok = { key: [afk, p, bd.Toetscode || '', bd.Beschrijving || ''].join('|'), val: ba.textContent.trim(), w: bd.Weging || '1', oms: bd.Beschrijving || 'SO' }; }
+        }
         let id = [afk, p, kind, g.code, g.oms].join('|');
         while (ids.has(id)) id += '+';
         ids.add(id);
@@ -232,7 +238,42 @@
       last: periods[periods.length - 1].p,
       subjects: [...subjects.values()],
       grades,
+      prevUrl: yearLink(base, 'Vorige'),
       fullT: light ? prev.fullT : Date.now()
+    };
+  }
+  /* de knop "Vorige" (of "Volgende") van het portaal: daarmee kom je bij de cijfers van een ander leerjaar */
+  function yearLink(doc, label) {
+    const a = [...doc.querySelectorAll('.som_cijfers .wp3-portlet-navigation-btns a')].find(x => new RegExp(label, 'i').test(x.textContent));
+    return a && a.getAttribute('href') ? new URL(a.getAttribute('href'), location.origin + P_CIJFERS).pathname + new URL(a.getAttribute('href'), location.origin + P_CIJFERS).search : null;
+  }
+  /* cijfers van een eerder leerjaar: alleen ophalen als je erop tikt (niet bij elk vernieuwen; dat kost data en tijd).
+     Alleen in het geheugen zolang de app open is; geen packs of meldingen */
+  async function loadOldYear(url) {
+    if (DEMO) {
+      const d = JSON.parse(JSON.stringify(DEMO.grades));
+      const y = /^demo:(\d{4})$/.exec(url); d.year = y ? y[1] + ' - ' + (+y[1] + 1) : '2025 - 2026'; d.prevUrl = null; d.grades.forEach(g => { g.id = 'old|' + g.id; });
+      return d;
+    }
+    const base = await fetchDoc(url, '.som_cijfers');
+    const periods = [...base.querySelectorAll('.som_cijfers a.period-btn')].map(a => ({
+      p: (a.getAttribute('rel') || a.textContent).trim(),
+      url: new URL(a.getAttribute('href'), location.origin + P_CIJFERS).href,
+      active: a.classList.contains('active')
+    }));
+    /* na elkaar ophalen, niet tegelijk: het portaal onthoudt per sessie welk jaar je bekijkt, en tegelijk vragen
+       gaf soms een lege pagina terug */
+    const docs = [];
+    for (const x of periods) docs.push(x.active ? base : await fetchDoc(x.url, '.som_cijfers'));
+    if (!periods.length) { periods.push({ p: '1' }); docs.push(base); }
+    const subjects = new Map(), grades = [], ids = new Set();
+    docs.forEach((d, i) => parsePeriod(d, periods[i].p, subjects, grades, ids));
+    grades.forEach(g => { g.id = 'old|' + url + '|' + g.id; });
+    const yearEl = [...base.querySelectorAll('.som_cijfers .wp3-portlet-navigation-btns li')].find(li => /Leerjaar/.test(li.textContent));
+    return {
+      year: yearEl ? clean(yearEl.textContent.replace('Leerjaar:', '')) : '',
+      periods: periods.map(x => x.p), current: periods[0].p, last: periods[periods.length - 1].p,
+      subjects: [...subjects.values()], grades, prevUrl: yearLink(base, 'Vorige')
     };
   }
 
@@ -1166,7 +1207,67 @@
   .chip { appearance: none; border: 0; min-width: 48px; height: 38px; padding: 0 10px; border-radius: 11px; font: 800 16px var(--f-display);
     background: var(--face); color: var(--cink); position: relative; font-variant-numeric: tabular-nums; }
   .chip small { font: 600 10px var(--f-mono); opacity: .75; margin-left: 4px; }
-  /* cijfer in gewone tekstkleur (wit of zwart) op een rustig grijs vakje */
+  /* SO-blok: één bolletje met het blokcijfer en een ›; open schuiven de losse SO's er soepel naast (de rest schuift op) */
+  .sob { display: inline-flex; align-items: center; border-radius: 15px; transition: padding .34s cubic-bezier(.2, .8, .2, 1), margin .34s cubic-bezier(.2, .8, .2, 1), box-shadow .3s, background-color .3s; }
+  /* open: één "bakje" met een dunne lijn eromheen, zodat je ziet dat de losse SO's bij dit blok horen.
+     Lijn als schaduw-rand en de ruimte met negatieve marge: de rij verspringt niet in hoogte */
+  .sob.open { padding: 3px; margin: -3px 0; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); background-color: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .app.light .sob.open { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-text) 55%, transparent); background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .sobtn .chev { font-style: normal; font: 700 15px/1 var(--f-body); margin-left: 5px; opacity: .55; display: inline-block; transition: transform .34s cubic-bezier(.2, .8, .2, 1); }
+  .sob.open .sobtn .chev { transform: rotate(180deg); }
+  .sosubs { display: inline-grid; grid-template-columns: 0fr; transition: grid-template-columns .34s cubic-bezier(.2, .8, .2, 1); }
+  .sob.open .sosubs { grid-template-columns: 1fr; }
+  /* alleen uitschuiven, niet ook nog invagen: dat maakte bij begin en eind een extra laag aan en weer weg (schokje) */
+  .sosubs-in { min-width: 0; overflow: hidden; display: flex; gap: 6px; padding: 4px 0; margin: -4px 0; transition: padding-left .34s cubic-bezier(.2, .8, .2, 1); }
+  .sob.open .sosubs-in { padding-left: 6px; }
+  .sosubs .chip { flex-shrink: 0; height: 34px; min-width: 42px; font-size: 14px; background: color-mix(in srgb, var(--accent) 10%, var(--surface2)); }
+  .sosubs .chip.locked { height: 34px; }
+  @media (prefers-reduced-motion: reduce) { .sob, .sosubs, .sosubs-in, .sobtn .chev { transition: none; } }
+  /* "Ga ik over?" */
+  .ovcard { display: grid; }
+  .ov-h { appearance: none; border: 0; background: none; color: inherit; padding: 0; width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ov-right { display: flex; align-items: center; gap: 8px; }
+  .ov-h .chev { font: 700 18px/1 var(--f-body); font-style: normal; color: var(--muted); display: inline-block; transition: transform .34s cubic-bezier(.2, .8, .2, 1); }
+  .ovcard.open .ov-h .chev { transform: rotate(90deg); }
+  .ov-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .36s cubic-bezier(.2, .8, .2, 1); }
+  .ovcard.open .ov-more { grid-template-rows: 1fr; }
+  .ov-more-in { min-height: 0; overflow: hidden; display: grid; gap: 8px; opacity: 0; transition: opacity .25s, padding-top .36s cubic-bezier(.2, .8, .2, 1); }
+  .ovcard.open .ov-more-in { opacity: 1; padding-top: 10px; }
+  @media (prefers-reduced-motion: reduce) { .ov-more, .ov-more-in, .ov-h .chev { transition: none; } }
+  /* inklapbare kaart (Meldingen, Instellingen): zelfde beweging als "Ga ik over?" */
+  .fold-h { appearance: none; border: 0; background: none; color: inherit; padding: 0; width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .fold-t { display: grid; gap: 2px; min-width: 0; }
+  .fold-t b { font: 700 17px var(--f-display); letter-spacing: -.01em; }
+  .fold-t small { font-size: 12.5px; color: var(--muted); }
+  .fold-h .chev { font: 700 18px/1 var(--f-body); font-style: normal; color: var(--muted); flex-shrink: 0; transition: transform .34s cubic-bezier(.2, .8, .2, 1); }
+  .fold.open .fold-h .chev { transform: rotate(90deg); }
+  .fold-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .36s cubic-bezier(.2, .8, .2, 1); }
+  .fold.open .fold-body { grid-template-rows: 1fr; }
+  .fold-in { min-height: 0; overflow: hidden; visibility: hidden; transition: padding-top .36s cubic-bezier(.2, .8, .2, 1), visibility 0s .36s; }
+  .fold.open .fold-in { visibility: visible; padding-top: 10px; transition: padding-top .36s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+  /* het kruisje onderaan: rond, in het midden, maakt de kaart weer klein */
+  .fold-x { appearance: none; display: grid; place-items: center; width: 36px; height: 36px; margin: 12px auto 2px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface2); color: var(--fg2); font: 600 14px/1 var(--f-body); position: relative; }
+  .fold-x::before { content: ''; position: absolute; inset: -4px; }
+  @media (prefers-reduced-motion: reduce) { .fold-body, .fold-in, .fold-h .chev { transition: none; } }
+  .ov-pill { padding: 4px 10px; border-radius: 99px; font: 700 12px var(--f-body); white-space: nowrap; }
+  .ov-pill.over { background: color-mix(in srgb, var(--green, #3fb950) 18%, var(--surface)); color: var(--green, #2e8b3e); }
+  .ov-pill.bespreking { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); color: var(--accent-text); }
+  .ov-pill.niet { background: color-mix(in srgb, var(--red) 14%, var(--surface)); color: var(--red); }
+  .ov-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ov-chip { padding: 4px 8px; border-radius: 8px; background: var(--surface2); font: 600 11px var(--f-mono); color: var(--fg2); }
+  .ov-chip b { color: var(--fg); }
+  .ov-chip.low { background: color-mix(in srgb, var(--red) 14%, var(--surface)); }
+  .ov-chip.low b { color: var(--red); }
+  .ov-line { display: flex; gap: 8px; font-size: 13px; align-items: baseline; }
+  .ov-line > span:first-child { font-weight: 800; width: 14px; flex-shrink: 0; }
+  .ov-line.ok > span:first-child { color: var(--green, #2e8b3e); }
+  .ov-line.no > span:first-child { color: var(--red); }
+  .app:not(.light) .ov-pill.over, .app:not(.light) .ov-line.ok > span:first-child { color: #4cc767; }
+  /* Leerjaar + "Vorige jaren" en de vakken van een eerder jaar */
+  .yearrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .yearrow .linkbtn { width: auto; padding: 6px 0; border-bottom: 0; font-size: 13px; color: var(--accent-text); }
+  .oy-vak { padding: 10px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+  .oy-vak:last-of-type { border-bottom: 0; }  /* cijfer in gewone tekstkleur (wit of zwart) op een rustig grijs vakje */
   .chip.gc, .badge.gc { color: var(--fg); background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line); }
   .hdate { display: flex; white-space: nowrap; overflow: hidden; }
   .hdate .hg { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -1692,8 +1793,10 @@
      (anders werden bijv. de knoppen Zwart/Wit 0 pixels hoog en dus onzichtbaar) */
   .sheet > * { flex-shrink: 0; }
   /* openen: het venster groeit vanaf de plek waar je tikte (--ox/--oy, zie growFromTap), de achtergrond komt rustig op */
-  .modal { animation: mfade .22s ease both; }
-  .modal > .sheet { transform-origin: var(--ox, 50%) var(--oy, 50%); animation: mgrow .3s cubic-bezier(.2, .9, .3, 1.08) both; }
+  /* backwards: na afloop laat de animatie los (bij "both" bleef hij vastgehouden en tekende de browser het hele venster
+     opnieuw bij elke verandering erin, wat flikkerde, bijv. bij het uitklappen van een SO-blok) */
+  .modal { animation: mfade .22s ease backwards; }
+  .modal > .sheet { transform-origin: var(--ox, 50%) var(--oy, 50%); animation: mgrow .3s cubic-bezier(.2, .9, .3, 1.08) backwards; }
   @keyframes mfade { from { background: rgba(0, 0, 0, 0); } }
   /* titel bovenin bij een ander tabblad */
   .tswap { animation: tswap .34s cubic-bezier(.2, .8, .2, 1) both; }
@@ -2439,7 +2542,7 @@
     m.className = 'modal';
     m.innerHTML = `<div class="sheet rbox shown ${gradeClass(g)}"><div class="rb-vak">${emoji(g.afk)} ${esc(g.vak)}</div><div class="rb-grade">${esc(dec(g.val))}</div>
       <div class="rb-oms">${esc(g.oms)}</div>${statsHTML(g)}
-      <div class="muted small" style="text-align:center">Periode ${esc(g.p)}${g.kind === 'deel' ? ' · deelcijfer' : ''}${g.herk && g.herk !== 'Geen' ? ' · herkansing' : ''}${g.dev ? ' · testcijfer' : ''}</div>
+      <div class="muted small" style="text-align:center">Periode ${esc(g.p)}${g.kind === 'deel' ? (g.blok ? ` · deelcijfer van ${esc(g.blok.oms)} (${esc(dec(g.blok.val))}, telt samen ${esc(g.blok.w)}× mee)` : ' · deelcijfer') : ''}${g.herk && g.herk !== 'Geen' ? ' · herkansing' : ''}${g.dev ? ' · testcijfer' : ''}</div>
       <button class="btn" data-a="replay">▶ Opnieuw afspelen</button><button class="btn ghost" data-a="close">Sluiten</button></div>`;
     m.addEventListener('click', e => {
       if (e.target === m || e.target.closest('[data-a=close]')) m.remove();
@@ -2663,6 +2766,107 @@
 
   /* ---------- tab: cijfers ---------- */
   const calcEntry = () => `<button class="calc-entry" data-a="calc"><span><b>Wat moet ik halen?</b><span>Reken uit welk cijfer je nodig hebt voor een 5,5 of hoger</span></span><span class="go">›</span></button>`;
+  /* de cijferbolletjes van een vak. Een SO-blok is één bolletje met het blokcijfer (dat telt mee) en een ›. Tik je erop,
+     dan schuift het open en staan de losse SO's ernaast; de andere cijfers schuiven op. old: eerder leerjaar (niks nieuw) */
+  S.sobOpen = S.sobOpen || new Set();
+  function gradeChips(gs, old) {
+    const fresh = g => !old && store.init && isNew(g);
+    const chip = g => fresh(g)
+      ? `<button class="chip locked" data-new="${esc(g.id)}" aria-label="Nieuw cijfer, tik om te openen"><span class="blur">${esc(dec(g.val))}</span></button>`
+      : `<button class="chip gc${g.dev ? ' dev' : ''}" data-id="${esc(g.id)}">${esc(dec(g.val))}${g.weging && g.weging !== '1' && !g.blok ? `<small>${esc(g.weging)}x</small>` : ''}</button>`;
+    const out = [], done = new Set();
+    gs.forEach(g => {
+      if (!g.blok) { out.push(chip(g)); return; }
+      const b = g.blok;
+      if (done.has(b.key)) return;
+      done.add(b.key);
+      const deel = gs.filter(x => x.blok && x.blok.key === b.key);
+      /* nog een nieuw SO dicht: blok open, en het blokcijfer nog niet laten zien (dat zou het verraden) */
+      const hide = deel.some(fresh), open = hide || S.sobOpen.has(b.key);
+      out.push(`<span class="sob${open ? ' open' : ''}" data-sob="${esc(b.key)}"><button class="chip gc sobtn" aria-expanded="${open}" aria-label="${esc(b.oms)}${hide ? '' : ' ' + esc(dec(b.val))}, telt ${esc(b.w)}× mee. Tik voor de losse cijfers">${hide ? '<span class="blur">SO</span>' : esc(dec(b.val))}${b.w !== '1' ? `<small>${esc(b.w)}x</small>` : ''}<i class="chev" aria-hidden="true">›</i></button><span class="sosubs"><span class="sosubs-in">${deel.map(chip).join('')}</span></span></span>`);
+    });
+    return out.join('');
+  }
+  /* SO-blok open/dicht (blijft onthouden zolang de app open is) */
+  function bindSob(root) {
+    root.querySelectorAll('.sob > .sobtn').forEach(b => {
+      b.onclick = () => {
+        const s = b.parentElement, open = !s.classList.contains('open');
+        s.classList.toggle('open', open);
+        b.setAttribute('aria-expanded', open);
+        if (open) S.sobOpen.add(s.dataset.sob); else S.sobOpen.delete(s.dataset.sob);
+        buzz(6);
+      };
+    });
+  }
+  /* cijfers van eerdere leerjaren: pas ophalen als je een jaar kiest. Bovenin kies je het jaar (tot 5 jaar terug),
+     daaronder de periode. Alleen in het geheugen zolang de app open is */
+  S.oldYears = S.oldYears || {};
+  function earlierYears(prevUrl) {
+    if (DEMO) return [0, 1, 2].map(k => ({ url: 'demo:' + (2025 - k), label: (2025 - k) + ' - ' + (2026 - k) }));
+    if (!prevUrl) return [];
+    const u = new URL(prevUrl, location.origin), m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(u.searchParams.get('startdate') || '');
+    if (!m) return [{ url: prevUrl, label: 'Vorig jaar' }];
+    const out = [];
+    for (let k = 0; k < 5; k++) {
+      const y = +m[3] - k, sy = +m[2] >= 8 ? y : y - 1; /* vanaf augustus hoort de datum bij het nieuwe schooljaar */
+      u.searchParams.set('startdate', m[1] + '-' + m[2] + '-' + y);
+      out.push({ url: u.pathname + u.search, label: sy + ' - ' + (sy + 1) });
+    }
+    return out;
+  }
+  function openOldYear(prevUrl) {
+    const years = earlierYears(prevUrl);
+    if (!years.length) return;
+    const m = document.createElement('div');
+    m.className = 'modal';
+    m.innerHTML = '<div class="sheet oldyear"></div>';
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-a=close]')) m.remove(); });
+    app.appendChild(m);
+    const sheet = m.querySelector('.sheet');
+    let yi = 0, p = null;
+    const yearSeg = () => `<h3>Eerdere jaren</h3><div class="seg oy-years">${years.map((y, i) => `<button class="${i === yi ? 'on' : ''}" data-oy="${i}">${esc(y.label)}</button>`).join('')}</div>`;
+    const bindYears = () => sheet.querySelectorAll('[data-oy]').forEach(b => { b.onclick = () => { if (+b.dataset.oy !== yi) { yi = +b.dataset.oy; p = null; show(); } }; });
+    const close = '<button class="btn" data-a="close">Sluiten</button>';
+    async function show() {
+      const y = years[yi];
+      let data = S.oldYears[y.url];
+      if (!data) {
+        sheet.innerHTML = `${yearSeg()}<div class="spinner" style="margin:14px auto 4px"></div><p class="small muted" style="text-align:center">Cijfers van ${esc(y.label)} ophalen…</p>${close}`;
+        bindYears();
+        try { data = await loadOldYear(y.url); if (data.subjects.length) S.oldYears[y.url] = data; /* leeg: niet onthouden, later opnieuw proberen */ }
+        catch (e) {
+          if (!m.isConnected || years[yi] !== y) return;
+          sheet.innerHTML = `${yearSeg()}${errBox(e.message === 'login' ? 'Je bent uitgelogd bij school. Log opnieuw in om oudere cijfers te zien.' : e)}${close}`;
+          bindYears();
+          return;
+        }
+        if (!m.isConnected || years[yi] !== y) return;
+      }
+      if (!data.subjects.length) {
+        sheet.innerHTML = `${yearSeg()}<p class="small muted">Geen cijfers in ${esc(y.label)}. Toen zat je waarschijnlijk nog niet op deze school.</p>${close}`;
+        bindYears();
+        return;
+      }
+      const pL = x => x === data.last && data.periods.length > 2 ? 'Eind' : 'Periode ' + x;
+      /* openen op Eind (het overzicht van dat jaar), of anders op de eerste periode met cijfers */
+      const has = x => data.subjects.some(s => { const q = s.periods[x] || {}; return q.gem || q.rapport; }) || data.grades.some(g => g.p === x);
+      if (!p || data.periods.indexOf(p) < 0) p = data.periods.length > 2 && has(data.last) ? data.last : data.periods.find(has) || data.periods[0];
+      const subs = data.subjects.map(s => ({ s, per: s.periods[p] || {}, gs: data.grades.filter(g => g.p === p && g.afk === s.afk) })).filter(x => x.gs.length || x.per.gem || x.per.rapport);
+      sheet.innerHTML = `${yearSeg()}
+        <div class="seg">${data.periods.map(x => `<button class="${x === p ? 'on' : ''}" data-op="${esc(x)}">${esc(pL(x))}</button>`).join('')}</div>
+        ${subs.map(({ s, per, gs }) => `<div class="oy-vak"><div class="vak-h"><div class="em">${emoji(s.afk)}</div>
+          <div class="nm"><b>${esc(s.name)}</b><span>${per.gem ? 'Gemiddeld ' + esc(dec(per.gem)) : 'Geen gemiddelde'}</span></div>
+          ${per.rapport ? `<div class="rap"><div class="badge gc">${esc(dec(per.rapport))}</div><span>Rapport</span></div>` : ''}</div>
+          ${gs.length ? `<div class="chips">${gradeChips(gs, true)}</div>` : ''}</div>`).join('') || '<p class="small muted">Geen cijfers in deze periode.</p>'}
+        ${close}`;
+      bindYears();
+      sheet.querySelectorAll('[data-op]').forEach(b => { b.onclick = () => { p = b.dataset.op; show(); }; });
+      sheet.querySelectorAll('.chip[data-id]').forEach(b => { b.onclick = () => showModal(data.grades.find(g => g.id === b.dataset.id)); });
+      bindSob(sheet);
+    }
+    show();
+  }
   function renderGrades() {
     setHeader('Cijfers');
     const data = S.grades;
@@ -2688,7 +2892,7 @@
     });
     main.innerHTML = `<div class="pad">
       ${newBanner()}
-      <div class="muted small">Leerjaar ${esc(data.year)}</div>
+      <div class="yearrow"><span class="muted small">Leerjaar ${esc(data.year)}</span>${data.prevUrl || DEMO ? '<button class="linkbtn" data-a="oldyear">‹ Vorige jaren</button>' : ''}</div>
       <div class="seg">${data.periods.map(x => `<button class="${x === p ? 'on' : ''}" data-p="${esc(x)}">${esc(pLabel(x))}</button>`).join('')}</div>
       <div class="swipe-area grades"><div class="stats">
         <div class="stat acc"><b>${dec(avg)}</b><span>Gem. rapport</span></div>
@@ -2703,7 +2907,7 @@
         return `<div class="card-box"><div class="vak-h"><div class="em">${emoji(s.afk)}</div>
           <div class="nm"><b>${esc(s.name)}</b><span class="${hid}">${per.gem ? 'Gemiddeld ' + esc(dec(per.gem)) : 'Nog geen gemiddelde'}</span></div>
           ${rg ? `<div class="rap${hid}"><div class="badge gc">${esc(dec(rg.val))}</div><span>Rapport</span></div>` : ''}</div>
-          ${gs.length ? `<div class="chips">${gs.map(g => isNew(g) && store.init ? `<button class="chip locked" data-new="${esc(g.id)}" aria-label="Nieuw cijfer, tik om te openen"><span class="blur">${esc(dec(g.val))}</span></button>` : `<button class="chip gc${g.dev ? ' dev' : ''}" data-id="${esc(g.id)}">${esc(dec(g.val))}${g.weging && g.weging !== '1' ? `<small>${esc(g.weging)}x</small>` : ''}</button>`).join('')}</div>` : ''}
+          ${gs.length ? `<div class="chips">${gradeChips(gs)}</div>` : ''}
         </div>`;
       }).join('') || emptyHtml('cijfers', 'Nog geen cijfers in deze periode', 'Zodra er een cijfer is, kun je het hier unboxen.')}
       ${without.length ? `<p class="small muted">Nog niks voor: ${without.map(x => esc(x.s.name)).join(', ')}</p>` : ''}
@@ -2711,6 +2915,9 @@
     main.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { S.ovPeriod = b.dataset.p; renderGrades(); }; });
     main.querySelectorAll('.chip[data-id]').forEach(b => { b.onclick = () => showModal(findGrade(b.dataset.id)); });
     main.querySelectorAll('[data-new]').forEach(b => { b.onclick = () => openQueue([findGrade(b.dataset.new)]); });
+    bindSob(main);
+    const oy = main.querySelector('[data-a=oldyear]');
+    if (oy) oy.onclick = () => openOldYear(data.prevUrl);
     const oa = main.querySelector('[data-a=openall]');
     if (oa) oa.onclick = () => openQueue(newGrades());
     const ia = main.querySelector('[data-a=all]');
@@ -2734,8 +2941,13 @@
   function calcBody() {
     const data = S.grades;
     const c = S.calc || (S.calc = { p: data ? data.current : '1', afk: null, target: ls.get('cp:calcTarget', 5.5), weight: 1, manual: !data, mAvg: '6,0', mW: '3' });
+    /* Eind: het eindcijfer is het gemiddelde van je rapportcijfers per periode, afgerond op een heel getal
+       (overgangsnormen van school). Dus rekenen met de rapportcijfers, niet met losse toetsen */
+    const eind = !!data && !c.manual && c.p === data.last && data.periods.length > 2;
+    const realPs = data ? data.periods.slice(0, -1) : [];
+    const rOf = s => realPs.map(x => toNum((s.periods[x] || {}).gem));
     /* alleen vakken met cijfers die meetellen (weging 0 telt niet, anders deel je door nul) */
-    const subs = data ? data.subjects.filter(s => ((s.periods[c.p] || {}).items || []).some(x => x.w > 0)) : [];
+    const subs = data ? data.subjects.filter(s => eind ? rOf(s).some(v => v != null) : ((s.periods[c.p] || {}).items || []).some(x => x.w > 0)) : [];
     if (!data) c.manual = true;
     if (!subs.some(s => s.afk === c.afk)) c.afk = subs.length ? subs[0].afk : null;
     let W, Sum, info, none = false;
@@ -2745,6 +2957,29 @@
       const pLabel = x => x === data.last && data.periods.length > 2 ? 'Eind' : 'Periode ' + x;
       top += `<div class="calc-row"${subs.length ? '' : ' style="grid-template-columns:1fr"'}><select data-calc="p" aria-label="Periode">${data.periods.map(x => `<option value="${esc(x)}"${x === c.p ? ' selected' : ''}>${esc(pLabel(x))}</option>`).join('')}</select>
         ${subs.length ? `<select data-calc="afk" aria-label="Vak">${subs.map(s => `<option value="${esc(s.afk)}"${s.afk === c.afk ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : ''}</div>`;
+    }
+    if (eind && subs.length) {
+      const s = subs.find(x => x.afk === c.afk), rs = rOf(s), n = realPs.length;
+      const known = rs.filter(v => v != null), open = realPs.filter((x, i) => rs[i] == null), sum = known.reduce((a, b) => a + b, 0);
+      const T = c.eTarget || (c.eTarget = 6), per = open.map(x => 'periode ' + x).join(' en ');
+      let big, verdict, cls;
+      if (!open.length) {
+        const e = Math.round(sum / n);
+        big = String(e); cls = e >= T ? 'safe' : 'imp';
+        verdict = `Je eindcijfer voor ${esc(s.name)} wordt een ${e} (gemiddeld ${dec((sum / n).toFixed(2))}).`;
+      } else {
+        /* afgerond minstens T: het gemiddelde moet minstens T - 0,5 zijn */
+        const need = (n * (T - 0.5) - sum) / open.length;
+        if (need <= 1) { big = '✓'; cls = 'safe'; verdict = `Je haalt sowieso een ${T} of hoger als eindcijfer, wat je in ${per} ook haalt.`; }
+        else if (need > 10) { big = '✗'; cls = 'imp'; verdict = `Een ${T} als eindcijfer is niet meer haalbaar (je zou in ${per} gemiddeld een ${dec(need.toFixed(1))} nodig hebben).`; }
+        else { big = dec((Math.ceil(need * 10 - 1e-9) / 10).toFixed(1)); cls = 'need'; verdict = `minimaal nodig als rapportcijfer in ${per} voor een ${T} als eindcijfer`; }
+      }
+      const info = `Eindcijfer = gemiddelde van je rapportcijfers, afgerond op een heel getal. Nu: ${realPs.map((x, i) => 'periode ' + esc(x) + ' ' + (rs[i] == null ? 'nog niks' : `<b style="color:var(--fg)">${dec(rs[i].toFixed(1))}</b>`)).join(' · ')}`;
+      return `${top}
+        <div class="muted small" style="margin:10px 0">${info}</div>
+        <label class="lbl">Doel eindcijfer</label>
+        <div class="seg" style="margin:6px 0 12px">${[5, 6, 7, 8, 9].map(t => `<button class="${t === T ? 'on' : ''}" data-cet="${t}">${t}</button>`).join('')}</div>
+        <div class="calc-out ${cls}" data-calcout><b>${big}</b>${verdict}</div>`;
     }
     if (!c.manual && !subs.length) {
       none = true;
@@ -2777,6 +3012,63 @@
       <div class="seg" style="margin:6px 0 12px">${[1, 2, 3, 4, 5].map(w => `<button class="${w === c.weight ? 'on' : ''}" data-cw="${w}">${w}×</button>`).join('')}</div>
       <div class="calc-out ${cls}" data-calcout><b>${big}</b>${verdict}</div>`;
   }
+  /* ---------- "Ga ik over?": de overgangsnormen 2026-2027 van school (klas 1 t/m 3 van havo, vwo en vmbo) ----------
+     Eindcijfer per vak = gemiddelde van de rapportcijfers, afgerond op een heel getal. Tekorten: 5 = 1, 4 = 2, 3 of lager = 3.
+     BO telt niet mee. Bespreking: als het met één eindcijfer één punt hoger wel zou lukken. De rapportvergadering beslist */
+  function overgang() {
+    const data = S.grades;
+    if (!data) return null;
+    const k = String(klas() || ls.get('cp:klas', '') || '').toLowerCase(), m = /^([a-z]+?)(\d)/.exec(k);
+    const level = !m ? '' : /^v/.test(m[1]) ? 'vwo' : /^h/.test(m[1]) ? 'havo' : 'vmbo', year = m ? +m[2] : 0;
+    const realPs = data.periods.length > 2 ? data.periods.slice(0, -1) : data.periods;
+    const E = {}, names = {};
+    let prognose = false;
+    data.subjects.forEach(s => {
+      if (/^(bo|lo)$/i.test(s.afk)) return;
+      const rs = realPs.map(x => toNum((s.periods[x] || {}).gem)).filter(v => v != null);
+      if (!rs.length) return;
+      if (rs.length < realPs.length) prognose = true;
+      E[s.afk.toLowerCase()] = Math.round(rs.reduce((a, b) => a + b, 0) / rs.length);
+      names[s.afk.toLowerCase()] = s.name;
+    });
+    if (!Object.keys(E).length) return { none: true, level, year };
+    const tek = e => e >= 6 ? 0 : e === 5 ? 1 : e === 4 ? 2 : 3;
+    const core = ['ne', 'en', 'wi'].filter(a => a in E);
+    const check = X => {
+      const vals = Object.values(X), cores = core.map(a => X[a]);
+      const t = vals.reduce((s, e) => s + tek(e), 0), avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const A = level === 'vwo' ? cores.every(e => e >= 6) : cores.every(e => e >= 5) && cores.filter(e => e === 5).length <= 1;
+      const maxT = level === 'havo' ? (year <= 2 ? 2 : vals.length >= 13 ? 3 : 2) : level === 'vwo' ? (year <= 2 ? 2 : 3) : 3;
+      return { A, B: t <= maxT && avg >= 6 - 1e-9, t, maxT, avg, ok: A && t <= maxT && avg >= 6 - 1e-9 };
+    };
+    const r = check(E);
+    /* bespreking: welke vakken met één punt meer het wel halen */
+    const lift = r.ok ? [] : Object.keys(E).filter(a => E[a] < 10 && check(Object.assign({}, E, { [a]: E[a] + 1 })).ok);
+    return { level, year, E, names, core, r, lift, prognose, supported: !!level && year >= 1 && year <= 3, extra: level === 'havo' && year === 3 ? { ok: core.every(a => E[a] >= 6) && r.avg >= 6.8 - 1e-9, avg: r.avg } : null };
+  }
+  function overgangCard() {
+    const o = overgang();
+    if (!o) return '';
+    if (o.none) return `<div class="card-box"><div class="setting-h">Ga ik over?</div><div class="small muted">Zodra je rapportcijfers hebt, rekent de app hier uit of je overgaat.</div></div>`;
+    if (!o.level) return `<div class="card-box"><div class="setting-h">Ga ik over?</div><div class="small muted">De app weet je klas nog niet. Open even je rooster, dan rekent hij het hier uit.</div></div>`;
+    if (!o.supported) return `<div class="card-box"><div class="setting-h">Ga ik over?</div><div class="small muted">Voor jouw klas${o.level ? ' (' + esc(o.level) + ' ' + o.year + ')' : ''} gelden andere overgangsnormen (bijvoorbeeld met een combinatiecijfer). Die rekent de app nog niet uit.</div></div>`;
+    const { r, E, names, core, lift } = o;
+    const state = r.ok ? ['over', 'Je gaat over'] : lift.length ? ['bespreking', 'Bespreking'] : ['niet', 'Nog niet'];
+    const line = (ok, text) => `<div class="ov-line ${ok ? 'ok' : 'no'}"><span>${ok ? '✓' : '✗'}</span><span>${text}</span></div>`;
+    const coreTxt = core.map(a => `${esc(a.toUpperCase())} ${E[a]}`).join(' · ');
+    /* dicht: alleen de uitkomst; tik op de kop (met ›) en de uitleg schuift er soepel onder */
+    return `<div class="card-box ovcard${S.ovOpen ? ' open' : ''}"><button class="ov-h" data-a="ovtoggle" aria-expanded="${!!S.ovOpen}"><span class="setting-h" style="margin:0">Ga ik over?</span><span class="ov-right"><span class="ov-pill ${state[0]}">${state[1]}</span><i class="chev" aria-hidden="true">›</i></span></button>
+      <div class="ov-more"><div class="ov-more-in">
+      <div class="small muted">${o.prognose ? 'Als het zo blijft: ' : ''}eindcijfers met de overgangsnormen van school voor ${esc(o.level)} ${o.year}.</div>
+      <div class="ov-chips">${Object.keys(E).sort().map(a => `<span class="ov-chip${E[a] < 6 ? ' low' : ''}" title="${esc(names[a])}">${esc(a.toUpperCase())} <b>${E[a]}</b></span>`).join('')}</div>
+      ${line(r.A, o.level === 'vwo' ? `Ne, En en Wi een 6 of hoger <span class="muted">(${coreTxt})</span>` : `Ne, En en Wi: hooguit één 5, de rest 6 of hoger <span class="muted">(${coreTxt})</span>`)}
+      ${line(r.t <= r.maxT, `Tekorten: ${r.t} van maximaal ${r.maxT}`)}
+      ${line(r.avg >= 6 - 1e-9, `Gemiddelde eindcijfers: ${dec(r.avg.toFixed(2))} (minimaal 6,0)`)}
+      ${!r.ok && lift.length ? `<div class="small" style="margin-top:4px">Eén punt hoger bij ${lift.map(a => `<b>${esc(names[a])}</b>`).join(' of ')} en je gaat over. Nu kom je in bespreking.</div>` : ''}
+      ${!r.ok && !lift.length ? '<div class="small" style="margin-top:4px">Er moet meer dan één cijfer omhoog. Kijk bij "Wat moet ik halen?" welk cijfer je per vak nodig hebt.</div>' : ''}
+      ${o.extra ? line(o.extra.ok, `Extra vak in havo 4: geen tekort bij Ne/En/Wi en gemiddeld 6,8+ <span class="muted">(nu ${dec(o.extra.avg.toFixed(2))})</span>`) : ''}
+      <div class="small muted" style="margin-top:6px">Een indicatie: de rapportvergadering beslist, en kijkt ook naar inzet en motivatie.</div></div></div></div>`;
+  }
   function calcCard() {
     return `<div class="card-box" data-calcbox><div class="setting-h">Wat moet ik halen?</div><div data-calcbody>${calcBody()}</div></div>`;
   }
@@ -2789,6 +3081,7 @@
     box.querySelectorAll('[data-cm]').forEach(b => { b.onclick = () => { S.calc.manual = b.dataset.cm === 'true'; redraw(); }; });
     box.querySelectorAll('[data-ct]').forEach(b => { b.onclick = () => { S.calc.target = +b.dataset.ct; ls.set('cp:calcTarget', S.calc.target); redraw(); }; });
     box.querySelectorAll('[data-cw]').forEach(b => { b.onclick = () => { S.calc.weight = +b.dataset.cw; redraw(); }; });
+    box.querySelectorAll('[data-cet]').forEach(b => { b.onclick = () => { S.calc.eTarget = +b.dataset.cet; redraw(); }; });
     box.querySelectorAll('[data-cmf]').forEach(inp => {
       inp.oninput = () => {
         S.calc[inp.dataset.cmf] = inp.value;
@@ -4035,34 +4328,54 @@
   window.addEventListener('orientationchange', relayoutSoon);
 
   /* ---------- uitleg bij de eerste keer: een blokje dat onderin omhoog schuift ---------- */
+  /* teksten van de rondleiding: steeds dezelfde opbouw. Eerst wat je doet (een werkwoord), dan wat je ziet; hooguit twee
+     zinnen; vetgedrukt alleen wat letterlijk zo in de app staat */
   const TIPS = {
-    rooster: ['Je rooster', 'Wissel tussen <b>Dag</b> en <b>Week</b>. Veeg naar links of rechts voor een andere week en tik op een les voor het lokaal, de docent en wijzigingen. Rood gestreept betekent uitval.'],
-    huiswerk: ['Huiswerk', 'Tik op het rondje rechts als je iets af hebt. Met het <b>belletje</b> kies je wanneer je een herinnering krijgt. Veeg voor een andere week.'],
-    cijfers: ['Cijfers', 'Een nieuw cijfer is eerst wazig: tik erop om het te <b>unboxen</b>. Veeg tussen de perioden en tik op een cijfer voor de toets, weging en datum.'],
-    calc: ['Wat moet ik halen?', 'Kies een vak, je <b>doel</b> en hoe zwaar je volgende toets telt. Je ziet meteen welk cijfer je minimaal nodig hebt. Met <b>Zelf invullen</b> reken je met je eigen cijfers.'],
-    ownrem: ['Reminders', 'Tik op <b>+ Zet reminder</b>, typ waaraan je moet denken en kies de dag en tijd. Eenmalig of herhalend. Je ziet ze ook onderaan je rooster.'],
-    meldingen: ['Meldingen', 'Kies per soort of je een melding met <b>geluid</b>, <b>trillen</b>, <b>stil</b> of helemaal niet wilt. Komt er niks binnen? Tik onderaan op "Melding op je scherm laten zien".'],
-    hwremind: ['Huiswerkherinneringen', 'Kies wanneer je een seintje krijgt voordat huiswerk af moet zijn. <b>Standaard</b> geldt voor alles, per vak kun je het anders instellen. Afgevinkt huiswerk krijgt geen herinnering meer.'],
-    themes: ['Thema', 'Kies <b>Wit</b> of <b>Zwart</b> en een accentkleur. Met het regenboogrondje kies je zelf een kleur. Onderaan kies je het icoontje op je startscherm.'],
-    data: ['Datagebruik', 'Hier kies je hoe vaak de app kijkt op <b>wifi</b> en op <b>4G/5G</b>, en wat er op 4G/5G mag. Je ziet ook een schatting van je dataverbruik, zodat je bundel niet opgaat.'],
-    sidestore: ['Automatisch vernieuwen', '<span class="tag">VERPLICHT</span> C.R.H werkt 7 dagen, daarna moet SideStore hem vernieuwen, anders opent hij niet meer. Laat LocalDevVPN aan staan en stel in <b>Opdrachten</b> één keer in:<br><b>1. Automatisering → + → Tijdstip</b><br><b>2. 02:00, Wekelijks, twee dagen aanvinken → Voer direct uit</b><br><b>3. SideStore → Refresh All Apps → Gereed</b><br>Hier zie je ook hoeveel dagen hij nog werkt.']
+    rooster: ['Rooster', 'Wissel tussen <b>Dag</b> en <b>Week</b> en veeg voor een andere week. Tik op een les voor het lokaal, de docent en wijzigingen; rood gestreept is uitval.'],
+    huiswerk: ['Huiswerk', 'Vink het vakje rechts aan als je iets af hebt, en tik op het <b>belletje</b> voor een herinnering. Nieuw huiswerk in een andere week zie je bovenaan.'],
+    cijfers: ['Cijfers', 'Tik op een wazig cijfer om het te <b>unboxen</b>. Bij een SO-blok met <b>›</b> schuiven de losse SO\'s ernaast, en met <b>Vorige jaren</b> zie je eerdere leerjaren.'],
+    calc: ['Wat moet ik halen?', 'Kies een vak en je <b>doel</b>, dan zie je welk cijfer je nodig hebt. Kies <b>Eind</b> voor je eindcijfer, of <b>Zelf invullen</b> om met andere cijfers te rekenen.'],
+    overgang: ['Ga ik over?', 'Tik op de <b>›</b> om te zien hoe je ervoor staat met de overgangsnormen van school: je eindcijfers, tekorten en gemiddelde.'],
+    ownrem: ['Reminders', 'Tik op <b>+ Zet reminder</b>, typ waaraan je moet denken en kies de dag en tijd. Je ziet ze ook onderaan je rooster.'],
+    meldingen: ['Meldingen', 'Kies per soort <b>Geluid</b>, <b>Trillen</b>, <b>Stil</b> of <b>Uit</b>. Komt er niks binnen? Tik onderaan op <b>Melding op je scherm laten zien</b>.'],
+    hwremind: ['Huiswerkherinneringen', 'Kies wanneer je een seintje krijgt voordat huiswerk af moet zijn. <b>Standaard</b> geldt voor alles, per vak kun je het anders instellen.'],
+    themes: ['Thema', 'Tik hier voor <b>Wit</b> of <b>Zwart</b>, je eigen accentkleur en het icoontje op je startscherm.'],
+    data: ['Datagebruik', 'Tik hier om te kiezen hoe vaak de app kijkt op <b>wifi</b> en op <b>4G/5G</b>. Je ziet ook hoeveel data dat ongeveer kost.'],
+    sidestore: ['Automatisch vernieuwen', 'Tik hier en stel het één keer in: zonder vernieuwen door SideStore opent C.R.H na 7 dagen niet meer. Je ziet er ook hoeveel dagen hij nog werkt.']
   };
   if (IOS) {
-    TIPS.meldingen[1] = TIPS.meldingen[1].replace('<b>trillen</b>, ', '');
+    TIPS.meldingen[1] = TIPS.meldingen[1].replace('<b>Trillen</b>, ', '');
     Object.values(TIPS).forEach(t => { t[1] = t[1].replace(/startscherm/g, 'beginscherm'); }); /* zo heet het op iPhone */
   }
   /* (de losse uitlegblokjes per scherm zijn weg: de rondleiding hieronder legt alles uit; TIPS zijn de teksten daarvan) */
   /* ---------- rondleiding voor een nieuw account: na inloggen en Zermelo langs alle onderdelen ----------
      het onderdeel wordt uitgelicht (de rest donker), de app gaat er zelf naartoe, met uitleg erbij */
+  /* inklapbare kaart voor de rondleiding meteen (zonder animatie) openzetten, zodat het uitlichten klopt */
+  const tourFold = key => {
+    const c = main.querySelector(`[data-fold="${key}"]`);
+    if (!c) return null;
+    if (!c.classList.contains('open')) {
+      S.fold = S.fold || {}; S.fold[key] = true;
+      const parts = c.querySelectorAll('.fold-body, .fold-in, .fold-h .chev');
+      parts.forEach(e => e.style.transition = 'none');
+      c.classList.add('open');
+      c.querySelector('.fold-h').setAttribute('aria-expanded', true);
+      c.offsetHeight;
+      parts.forEach(e => e.style.transition = '');
+    }
+    return c;
+  };
   const TOUR = [
     ['rooster', 'rooster', () => { const v = main.querySelector('[data-rv]'), a = main.querySelector('.swipe-area'); return a && [v ? v.parentElement : a, a]; }],
     ['huiswerk', 'huiswerk', () => main.querySelector('.swipe-area')],
-    ['cijfers', 'cijfers', () => main.querySelector('.swipe-area.grades') || main.querySelector('.bn.first')],
+    /* met de regel "Leerjaar … ‹ Vorige jaren" erbij, want daar gaat de uitleg ook over */
+    ['cijfers', 'cijfers', () => { const y = main.querySelector('.yearrow'), a = main.querySelector('.swipe-area.grades'); return a ? (y ? [y, a] : a) : main.querySelector('.bn.first'); }],
     ['calc', 'meer', () => main.querySelector('[data-calcbox]')],
+    ['overgang', 'meer', () => main.querySelector('.ovcard') || [...main.querySelectorAll('.card-box')].find(c => /Ga ik over\?/.test(c.textContent))],
     ['ownrem', 'meer', () => { const b = main.querySelector('[data-a=ownadd]'); return b && b.closest('.card-box'); }],
-    ['meldingen', 'meer', () => { const b = main.querySelector('[data-mode]'); return b && b.closest('.card-box'); }],
+    ['meldingen', 'meer', () => tourFold('meldingen')],
     ['themes', 'meer', () => main.querySelector('[data-a=themes]')],
-    ['data', 'meer', () => main.querySelector('[data-a=data]')],
+    ['data', 'meer', () => { tourFold('inst'); return main.querySelector('[data-a=data]'); }],
     /* iPhone: zonder vernieuwen werkt de app na 7 dagen niet meer */
     ...(IOS ? [['sidestore', 'meer', () => main.querySelector('[data-a=sidestore]')]] : [])
   ];
@@ -4124,34 +4437,33 @@
       /* één stuk of meerdere stukken onder elkaar (dan het hele gebied eromheen uitlichten) */
       const els = el ? [].concat(el) : [];
       const area = () => els.map(e => e.getBoundingClientRect()).reduce((u, b) => ({ left: Math.min(u.left, b.left), top: Math.min(u.top, b.top), right: Math.max(u.right, b.right), bottom: Math.max(u.bottom, b.bottom) }));
-      if (els.length) {
-        const h = area().bottom - area().top;
-        els[0].scrollIntoView({ block: h < main.clientHeight * 0.6 ? 'center' : 'start' });
-        if (h < main.clientHeight * 0.6 && els.length > 1) main.scrollTop += (area().top + area().bottom) / 2 - (main.getBoundingClientRect().top + main.clientHeight / 2);
-        await wait(120);
-      }
-      /* uitlichten en de uitleg neerzetten; opnieuw als de telefoon gedraaid wordt */
-      place = () => {
-      const A = app.getBoundingClientRect(), M = main.getBoundingClientRect();
-      const u = els.length ? area() : M, r = { left: u.left, top: u.top, bottom: u.bottom, width: u.right - u.left };
-      const top = Math.max(r.top, M.top + 4) - 6, bottom = Math.min(r.bottom, M.bottom - 4) + 6;
-      Object.assign(hole.style, { left: (r.left - A.left - 6) + 'px', top: (top - A.top) + 'px', width: (r.width + 12) + 'px', height: Math.max(40, bottom - top) + 'px' });
-      if (tabBtn) { const b = tabBtn.getBoundingClientRect(); Object.assign(ring.style, { left: (b.left - A.left) + 'px', top: (b.top - A.top) + 'px', width: b.width + 'px', height: b.height + 'px' }); }
-      /* uitleg onder het uitgelichte stuk als daar plek is, anders erboven, anders onderin */
-      const below = A.bottom - bottom - 90, above = top - A.top;
-      card.style.top = card.style.bottom = '';
-      if (below > 210) card.style.top = (bottom - A.top + 12) + 'px';
-      else if (above > 230) card.style.bottom = (A.bottom - top + 12) + 'px';
-      else card.style.bottom = '96px';
-      };
-      place();
-      const [title, tipText] = TIPS[k];
-      /* bij Thema sta je nog in Meer, niet in het themascherm zelf */
-      const text = k === 'themes' ? 'Tik hier om <b>Wit</b> of <b>Zwart</b> te kiezen, met je eigen accentkleur en een app-icoontje voor je ' + (IOS ? 'beginscherm' : 'startscherm') + '.' : tipText;
-      /* voortgang als streepjes bovenaan (zoals bij de widget-stap), in plaats van "1 van 8" */
+      const [title, text] = TIPS[k];
+      /* eerst de uitleg vullen (dan weten we hoe hoog het kaartje is). Voortgang als streepjes bovenaan */
       card.innerHTML = `<div class="wsteps" aria-label="Stap ${i + 1} van ${TOUR.length}">${TOUR.map((_, n) => `<i class="${n < i ? 'done' : n === i ? 'on' : ''}"></i>`).join('')}</div>
         <div class="tip-h"><span class="tip-i">${i + 1}</span><b>${esc(title)}</b></div><p>${text}</p>
         <div class="tour-btns"><button class="btn" data-a="next">${i === TOUR.length - 1 ? 'Klaar' : 'Volgende'}</button></div>`;
+      /* het kaartje staat altijd op dezelfde plek: onderin, net boven de tabbalk. Het uitgelichte stuk komt erboven
+         (bovenaan het scherm), zodat het kaartje er nooit overheen valt */
+      const nav = sh.querySelector('nav.tabs');
+      const dock = () => { const A = app.getBoundingClientRect(), n = nav ? nav.getBoundingClientRect() : { top: A.bottom }; card.style.top = ''; card.style.bottom = (A.bottom - n.top + 12) + 'px'; };
+      dock();
+      if (els.length) {
+        const M = main.getBoundingClientRect();
+        main.scrollTop += area().top - M.top - 10; /* bovenkant van het stuk net onder de kop */
+        await wait(120);
+      }
+      /* uitlichten; opnieuw als de telefoon gedraaid wordt */
+      place = () => {
+        dock();
+        const A = app.getBoundingClientRect(), M = main.getBoundingClientRect(), C = card.getBoundingClientRect();
+        const u = els.length ? area() : M, r = { left: u.left, top: u.top, bottom: u.bottom, width: u.right - u.left };
+        /* het kaartje schuift nog 10px omhoog als het verschijnt: daar rekening mee houden */
+        const cardTop = C.top - (card.classList.contains('in') ? 0 : 10);
+        const top = Math.max(r.top, M.top + 4) - 6, bottom = Math.min(r.bottom, M.bottom - 4, cardTop - 16) + 6;
+        Object.assign(hole.style, { left: (r.left - A.left - 6) + 'px', top: (top - A.top) + 'px', width: (r.width + 12) + 'px', height: Math.max(40, bottom - top) + 'px' });
+        if (tabBtn) { const b = tabBtn.getBoundingClientRect(); Object.assign(ring.style, { left: (b.left - A.left) + 'px', top: (b.top - A.top) + 'px', width: b.width + 'px', height: b.height + 'px' }); }
+      };
+      place();
       card.classList.add('in');
       card.querySelector('[data-a=next]').onclick = () => { buzz(8); if (++i >= TOUR.length) finish(); else show(); };
     };
@@ -4856,6 +5168,12 @@
     };
     const toggle = (key, title, sub, on) => `<label class="toggle-row" style="padding:8px 0"><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
       <input type="checkbox" data-n="${key}"${on ? ' checked' : ''}><i class="toggle"></i></label>`;
+    /* inklapbare kaart: dicht alleen het kopje met een korte samenvatting en ›; open schuift de inhoud eronder,
+       met onderaan een ✕ om hem weer klein te maken (blijft onthouden zolang de app open is) */
+    S.fold = S.fold || {};
+    const fold = (key, title, sum, inner) => `<div class="card-box fold${S.fold[key] ? ' open' : ''}" data-fold="${key}">
+      <button class="fold-h" data-foldt aria-expanded="${!!S.fold[key]}"><span class="fold-t"><b>${title}</b><small>${sum}</small></span><i class="chev" aria-hidden="true">›</i></button>
+      <div class="fold-body"><div class="fold-in">${inner}<button class="fold-x" data-foldt aria-label="${title} inklappen"><span aria-hidden="true">✕</span></button></div></div></div>`;
     /* per soort melding: geluid, trillen, stil of helemaal uit */
     const modeRow = (type, title, sub, mode) => `<div class="nrow"><b>${title}</b>${sub ? `<div class="small muted">${sub}</div>` : ''}
       <div class="modes">${[['geluid', 'Geluid'], ...(IOS ? [] : [['trillen', 'Trillen']]), ['stil', 'Stil'], ['uit', 'Uit']].map(([k, l]) => `<button class="${(IOS && mode === 'trillen' ? 'geluid' : mode) === k ? 'on' : ''}" data-mode="${type}:${k}">${l}</button>`).join('')}</div></div>`;
@@ -4866,13 +5184,14 @@
       main.innerHTML = `<div class="pad">
         ${S.grades && S.grades.student ? `<div class="muted small">Ingelogd als ${esc(S.grades.student)}</div>` : ''}
         ${calcCard()}
+        ${overgangCard()}
         ${absHtml()}
         <div class="card-box"><div class="setting-h">Reminders</div>
           ${own.map(r => `<button class="setrow" data-own="${esc(r.id)}"><span class="sr-t"><b>${esc(r.text)}</b><small>${esc(ownRemLabel(r))}</small></span><span class="go">›</span></button>`).join('')}
           ${own.length && ns && !ns.exact && Native.openExactSettings ? `<button class="setrow" data-a="exact"><span class="sr-t"><b>Precies op tijd</b><small>Zet "Wekkers en herinneringen" aan, anders kan een reminder een paar minuten later komen</small></span><span class="go">›</span></button>` : ''}
           <button class="linkbtn" data-a="ownadd" style="border-bottom:0;padding-bottom:0">+ Zet reminder</button>
         </div>
-        ${ns ? `<div class="card-box"><div class="setting-h">Meldingen</div>
+        ${ns ? fold('meldingen', 'Meldingen', 'Huiswerk, rooster, cijfers en herinneringen', `
           ${ns.allowed ? '' : `<div class="err" style="margin-bottom:8px">${IOS ? 'Meldingen staan uit voor C.R.H. Zet ze aan bij Instellingen → C.R.H → Berichtgeving.' : 'Meldingen staan uit in de Android-instellingen voor deze app.'}</div>`}
           <button class="setrow" data-a="remind"><span class="sr-t"><b>Herinneringen instellen</b><small>Standaard: ${esc(ruleLabel(hwRules.def))}</small></span><span class="go">›</span></button>
           ${modeRow('hw', 'Huiswerk', 'Nieuw huiswerk en nieuwe aantekeningen', ns.n_hw_mode)}
@@ -4882,7 +5201,7 @@
           ${modeRow('grades', 'Nieuwe cijfers', '', ns.n_grades_mode)}
           ${toggle('n_showgrade', 'Cijfer laten zien in melding', 'Uit: alleen het vak, het cijfer zie je bij het unboxen', ns.n_showgrade)}
           ${Native && Native.openNotifSettings ? `<button class="setrow" data-a="nsys" style="padding-top:10px;border-bottom:0"><span class="sr-t"><b>Melding op je scherm laten zien</b><small>${IOS ? 'In Instellingen → C.R.H → Berichtgeving: zet Toegangsscherm en Banners aan' : 'Xiaomi/Redmi: zet "Zwevende meldingen" en "Vergrendelscherm" aan voor C.R.H'}</small></span><span class="go">›</span></button>` : ''}
-        </div>` : ''}
+        `) : ''}
         <div class="card-box"><div class="setting-h">Zermelo</div>
           ${zm ? `<div class="listrow"><span class="muted">Gekoppeld met</span><b>${esc(zm.school)}${zm.sso ? ' · schoolaccount' : ''}</b></div><button class="linkbtn red" data-a="zmoff" style="border-bottom:0">Ontkoppelen</button>`
             : `<p class="small muted">Koppel Zermelo voor je actuele rooster met uitval.</p><button class="linkbtn" data-a="zmon" style="border-bottom:0">Zermelo koppelen ›</button>`}
@@ -4891,9 +5210,9 @@
           <p class="small muted">Zoek op klas (bijv. h2c), docentcode (bijv. stl) of leerlingnummer, zoals bij Alle roosters in Zermelo. Werkt alleen als je school dat in Zermelo toestaat.</p>
           <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input class="inp" id="zm-find" placeholder="Bijv. h2c, stl of 123456" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="btn" data-a="zmfind">Zoek</button></div>
           <div data-zmfound></div></div>` : ''}
-        <div class="card-box"><div class="setting-h">Instellingen</div>
-          <button class="setrow" data-a="themes"><span class="sr-pic" style="--pic:linear-gradient(135deg, ${theme === 'light' ? '#f3f1ec' : '#0d0c0a'} 50%, ${accent} 50%)"></span>
-            <span class="sr-t"><b>Thema</b><small>${theme === 'light' ? 'Wit' : 'Zwart'} met accentkleur · app-icoon</small></span><span class="go">›</span></button>
+        <div class="card-box"><button class="setrow" data-a="themes" style="padding:4px 0;border-bottom:0"><span class="sr-pic" style="--pic:linear-gradient(135deg, ${theme === 'light' ? '#f3f1ec' : '#0d0c0a'} 50%, ${accent} 50%)"></span>
+            <span class="sr-t"><b>Thema</b><small>${theme === 'light' ? 'Wit' : 'Zwart'} met accentkleur · app-icoon</small></span><span class="go">›</span></button></div>
+        ${fold('inst', 'Instellingen', 'Widget, datagebruik, tabbalk en geluid', `
           <button class="setrow" data-a="widget" style="padding-top:12px"><span class="sr-t"><b>Zien wat je hierna hebt</b><small>Widget op je ${IOS ? 'beginscherm' : 'startscherm'} met je volgende les, lokaal en uitval</small></span><span class="go">›</span></button>
           ${ns && ns.n_mob_r_mode ? `<button class="setrow" data-a="data" style="padding-top:12px"><span class="sr-t"><b>Datagebruik</b><small>Hoe vaak de app kijkt op wifi en op 4G/5G, met een schatting</small></span><span class="go">›</span></button>` : ''}
           <button class="setrow" data-a="tabs" style="padding-top:12px"><span class="sr-t"><b>Tabbalk</b><small>${visibleTabs().map(k => TABS.find(t => t.k === k).label).join(' · ')}</small></span><span class="go">›</span></button>
@@ -4903,7 +5222,7 @@
           ${soundOn ? `<div class="vol"><span aria-hidden="true">🔈</span><input type="range" min="0.05" max="1" step="0.05" value="${volume}" id="snd-vol" aria-label="Volume"><b id="snd-vol-v">${Math.round(volume * 100)}%</b></div>
           <div class="row" style="margin-top:8px"><button class="btn ghost" data-try="happy">▶ Voldoende</button><button class="btn ghost" data-try="sad">▶ Bo-womp</button></div>` : ''}
           <p class="small muted" style="margin-top:8px">Onder een 5,5 een "bo-womp", vanaf 5,5 een vrolijk geluidje.</p>
-        </div>
+        `)}
         <div class="card-box">
           <button class="linkbtn" data-a="reset">Alle cijfers opnieuw unboxen</button>
           <button class="linkbtn" data-a="tipsreset">Rondleiding opnieuw doen</button>
@@ -4952,6 +5271,19 @@
       if (nsys) nsys.onclick = () => Native.openNotifSettings();
       const rb = main.querySelector('[data-a=remind]');
       if (rb) rb.onclick = () => openReminders(draw);
+      main.querySelectorAll('[data-fold] [data-foldt]').forEach(b => {
+        b.onclick = () => {
+          const c = b.closest('[data-fold]'), k = c.dataset.fold, open = !S.fold[k];
+          S.fold[k] = open;
+          c.classList.toggle('open', open);
+          c.querySelector('.fold-h').setAttribute('aria-expanded', open);
+          buzz(6);
+          /* dichtklappen met het kruisje onderaan: het kopje in beeld houden */
+          if (!open && b.classList.contains('fold-x')) { const r = c.getBoundingClientRect(), M = main.getBoundingClientRect(); if (r.top < M.top) main.scrollBy({ top: r.top - M.top - 12, behavior: 'smooth' }); }
+        };
+      });
+      const ovt = main.querySelector('[data-a=ovtoggle]');
+      if (ovt) ovt.onclick = () => { S.ovOpen = !S.ovOpen; const c = ovt.closest('.ovcard'); c.classList.toggle('open', S.ovOpen); ovt.setAttribute('aria-expanded', S.ovOpen); buzz(6); };
       main.querySelector('[data-a=ownadd]').onclick = () => ownRemSheet(null, r => { ownRem.set(ownRem.get().concat(r)); buzz(10); toast('Reminder gezet: ' + ownRemLabel(r)); draw(); });
       main.querySelectorAll('[data-own]').forEach(b => {
         b.onclick = () => ownRemSheet(own.find(r => r.id === b.dataset.own), r => {
