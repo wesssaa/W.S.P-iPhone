@@ -243,6 +243,8 @@
     };
   }
   /* de knop "Vorige" (of "Volgende") van het portaal: daarmee kom je bij de cijfers van een ander leerjaar */
+  /* Mijn info, PTA en PTO: daar staan alle toetsen van het jaar per vak (de app opent die pagina in de browser) */
+  const P_PTO = '/Portaal/Mijn_info/PTA_en_PTO';
   function yearLink(doc, label) {
     const a = [...doc.querySelectorAll('.som_cijfers .wp3-portlet-navigation-btns a')].find(x => new RegExp(label, 'i').test(x.textContent));
     return a && a.getAttribute('href') ? new URL(a.getAttribute('href'), location.origin + P_CIJFERS).pathname + new URL(a.getAttribute('href'), location.origin + P_CIJFERS).search : null;
@@ -999,7 +1001,7 @@
   .app.light {
     --bg: #f6f5f2; --surface: #ffffff; --surface2: #efede8; --line: #e2dfd7; --fg: #17160f; --fg2: #45423a; --muted: #6f6b61; --nav: #ffffff;
     --red: #d6382b; --red-bg: #fdecea; --red-line: #f2bdb7; --red-fg: #7d1d15; --good: #138a4a; --good-bg: #e5f5ec; --gold: #a86f00; --gold-bg: #fdf3dc;
-    --vk-l: 36%; --vk-bg: .13; color-scheme: light; --accent-text: color-mix(in srgb, var(--accent) 55%, #000);
+    --vk-l: 36%; --vk-bg: .13; color-scheme: light; --accent-text: color-mix(in srgb, var(--accent) 42%, #000); /* 42%: ook met een witte of gele accentkleur goed leesbaar op wit (minstens 4,5:1) */
   }
   /* thema met achtergrondfoto: foto onder een donkere (of lichte) waas, vlakken half doorzichtig */
   .app.photo { background: linear-gradient(180deg, rgb(var(--shade) / .25) 0%, rgb(var(--shade) / .55) 35%, rgb(var(--shade) / .82) 100%), var(--photo) center / cover no-repeat, var(--bg);
@@ -1192,6 +1194,32 @@
   .stat b { display: block; font: 800 28px/1.05 var(--f-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .stat span { font-size: 12px; color: var(--muted); }
   .stat.acc b { color: var(--accent-text); }
+  /* feitjes-vakje: tikbaar, wisselt met een kort opschuiven; de lijst eronder klapt open zoals de kaarten in Meer */
+  .stat.fact { appearance: none; border: 0; border-left: 1px solid var(--line); text-align: left; color: inherit; font: inherit; width: 100%; min-width: 0; cursor: pointer; position: relative; }
+  .stat.fact span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat.fact .chev { position: absolute; top: 12px; right: 11px; font: 700 15px/1 var(--f-body); font-style: normal; color: var(--muted); display: inline-block; transition: transform .34s cubic-bezier(.2, .8, .2, 1); }
+  .stat.fact.open .chev { transform: rotate(90deg); }
+  .stat.fact.swap b, .stat.fact.swap span { animation: factin .5s cubic-bezier(.2, .8, .2, 1) both; }
+  .stat.fact.swap span { animation-delay: .06s; }
+  @keyframes factin { from { opacity: 0; transform: translateY(9px); } }
+  .facts { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .36s cubic-bezier(.2, .8, .2, 1); }
+  .facts.open { grid-template-rows: 1fr; }
+  .facts-in { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s .36s; }
+  .facts.open .facts-in { visibility: visible; transition: visibility 0s; }
+  .facts-box { margin-top: 8px; padding: 4px 14px 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+  .app.light .facts-box { border-color: transparent; box-shadow: var(--sh); }
+  .fact-row { appearance: none; border: 0; background: none; color: inherit; font: inherit; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; text-align: left; border-bottom: 1px solid var(--line); }
+  .fact-row span { font-size: 14px; }
+  .fact-row b { font: 800 18px var(--f-display); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .fact-row.on b { color: var(--accent-text); }
+  .fact-row.on span { font-weight: 700; }
+  .facts-note { margin: 10px 0 0; }
+  /* Eind: de periodecijfers waar het eindcijfer van komt */
+  .eind-ps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+  .eind-ps span { padding: 5px 10px; border-radius: 99px; background: var(--surface2); font-size: 12.5px; color: var(--muted); }
+  .eind-ps span b { color: var(--fg); font: 800 14px var(--f-display); font-variant-numeric: tabular-nums; margin-left: 2px; }
+  .eind-ps i { font-style: normal; color: var(--muted); font-size: 12px; }
+  @media (prefers-reduced-motion: reduce) { .facts, .facts-in, .stat.fact .chev { transition: none; } .stat.fact.swap b, .stat.fact.swap span { animation: none; } }
   .vak-h { display: flex; align-items: center; gap: 12px; }
   .vak-h .em { flex-shrink: 0; }
   .vak-h .nm { flex: 1; min-width: 0; }
@@ -1213,7 +1241,8 @@
      Lijn als schaduw-rand en de ruimte met negatieve marge: de rij verspringt niet in hoogte */
   .sob.open { padding: 3px; margin: -3px 0; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); background-color: color-mix(in srgb, var(--accent) 8%, transparent); }
   .app.light .sob.open { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-text) 55%, transparent); background-color: color-mix(in srgb, var(--accent) 12%, transparent); }
-  .sobtn .chev { font-style: normal; font: 700 15px/1 var(--f-body); margin-left: 5px; opacity: .55; display: inline-block; transition: transform .34s cubic-bezier(.2, .8, .2, 1); }
+  /* het pijltje in dezelfde kleur als het cijfer (zwart op wit, wit op zwart), zodat je ziet dat het blok open kan */
+  .sobtn .chev { font-style: normal; font: 800 16px/1 var(--f-body); color: var(--fg); margin-left: 5px; display: inline-block; transition: transform .34s cubic-bezier(.2, .8, .2, 1); }
   .sob.open .sobtn .chev { transform: rotate(180deg); }
   .sosubs { display: inline-grid; grid-template-columns: 0fr; transition: grid-template-columns .34s cubic-bezier(.2, .8, .2, 1); }
   .sob.open .sosubs { grid-template-columns: 1fr; }
@@ -1236,21 +1265,32 @@
   @media (prefers-reduced-motion: reduce) { .ov-more, .ov-more-in, .ov-h .chev { transition: none; } }
   /* inklapbare kaart (Meldingen, Instellingen): zelfde beweging als "Ga ik over?" */
   .fold-h { appearance: none; border: 0; background: none; color: inherit; padding: 0; width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .fold-t { display: grid; gap: 2px; min-width: 0; }
+  .fold-t { display: grid; gap: 2px; min-width: 0; flex: 1; }
+  .fold-r { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .fold-h .sr-pic { width: 38px; height: 38px; border-radius: 11px; background: var(--pic); box-shadow: 0 0 0 1px var(--line); flex-shrink: 0; margin-right: -2px; }
+  .ov-list { display: grid; gap: 8px; }
+  .fold .setting-h.sub:first-child { margin-top: 0; }
   .fold-t b { font: 700 17px var(--f-display); letter-spacing: -.01em; }
   .fold-t small { font-size: 12.5px; color: var(--muted); }
   .fold-h .chev { font: 700 18px/1 var(--f-body); font-style: normal; color: var(--muted); flex-shrink: 0; transition: transform .34s cubic-bezier(.2, .8, .2, 1); }
-  .fold.open .fold-h .chev { transform: rotate(90deg); }
+  /* met > zodat een uitgeklapte kaart niet ook de kaartjes erbinnen (bijv. per vak) openzet */
+  .fold.open > .fold-h .chev { transform: rotate(90deg); }
   .fold-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .36s cubic-bezier(.2, .8, .2, 1); }
-  .fold.open .fold-body { grid-template-rows: 1fr; }
+  .fold.open > .fold-body { grid-template-rows: 1fr; }
   .fold-in { min-height: 0; overflow: hidden; visibility: hidden; transition: padding-top .36s cubic-bezier(.2, .8, .2, 1), visibility 0s .36s; }
-  .fold.open .fold-in { visibility: visible; padding-top: 10px; transition: padding-top .36s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+  .fold.open > .fold-body > .fold-in { visibility: visible; padding-top: 10px; transition: padding-top .36s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+  /* knop naar het PTO op de schoolsite, onderaan Cijfers: smal, zoals een dichte kaart */
+  .pto-link { appearance: none; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 11px; padding-bottom: 11px; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+  .pto-link .fold-t b { font: 700 15.5px var(--f-display); letter-spacing: -.01em; }
+  .pto-link .chev { font: 700 18px/1 var(--f-body); font-style: normal; color: var(--muted); flex-shrink: 0; }
   /* het kruisje onderaan: rond, in het midden, maakt de kaart weer klein */
   .fold-x { appearance: none; display: grid; place-items: center; width: 36px; height: 36px; margin: 12px auto 2px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface2); color: var(--fg2); font: 600 14px/1 var(--f-body); position: relative; }
   .fold-x::before { content: ''; position: absolute; inset: -4px; }
+  .fold-h .chev { transition: transform .34s cubic-bezier(.2, .8, .2, 1); }
   @media (prefers-reduced-motion: reduce) { .fold-body, .fold-in, .fold-h .chev { transition: none; } }
   .ov-pill { padding: 4px 10px; border-radius: 99px; font: 700 12px var(--f-body); white-space: nowrap; }
   .ov-pill.over { background: color-mix(in srgb, var(--green, #3fb950) 18%, var(--surface)); color: var(--green, #2e8b3e); }
+  .app.light .ov-pill.over { color: #1d6b2c; } /* donkerder groen: op het lichte groen anders slecht leesbaar */
   .ov-pill.bespreking { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); color: var(--accent-text); }
   .ov-pill.niet { background: color-mix(in srgb, var(--red) 14%, var(--surface)); color: var(--red); }
   .ov-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -1315,9 +1355,13 @@
   .ut .sheet { text-align: center; }
   .ut-phone { position: relative; width: 214px; height: 430px; margin: 4px auto 0; border-radius: 30px; border: 7px solid #111; background: var(--bg); overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
   .ut-scr { position: absolute; inset: 0; font-family: var(--f-body); text-align: left; color: var(--fg); }
-  .ut-finger { position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: rgba(120, 120, 120, .42); border: 2px solid rgba(255, 255, 255, .85); opacity: 0; transition: transform .65s cubic-bezier(.3, .8, .3, 1), opacity .25s; pointer-events: none; z-index: 9; }
-  .ut-finger.tap { animation: uttap .42s ease; }
-  @keyframes uttap { 45% { scale: .72; background: rgba(120, 120, 120, .7); } 100% { scale: 1; } }
+  /* de vinger: de buitenkant schuift naar de knop (transform), de binnenkant (::before) is het rondje dat bij een tik
+     even krimpt. Zo blijft hij bij het tikken op de knop staan (krimpen en verplaatsen op hetzelfde element trok hem
+     naar linksboven) en werkt het ook op oudere telefoons */
+  .ut-finger { position: absolute; left: 0; top: 0; width: 28px; height: 28px; opacity: 0; transition: transform .65s cubic-bezier(.3, .8, .3, 1), opacity .25s; pointer-events: none; z-index: 9; }
+  .ut-finger::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: rgba(120, 120, 120, .42); border: 2px solid rgba(255, 255, 255, .85); }
+  .ut-finger.tap::before { animation: uttap .42s ease; }
+  @keyframes uttap { 45% { transform: scale(.72); background: rgba(120, 120, 120, .7); } 100% { transform: none; } }
   /* vaste hoogte voor de uitleg (tot 3 regels) en de knoppen eronder: anders schoof het hele venster op en neer */
   .ut-cap { height: 62px; margin: 12px 4px 4px; font-size: 14px; line-height: 1.4; color: var(--fg2); display: flex; align-items: flex-start; justify-content: center; }
   .ut-cap > span { display: block; }
@@ -1360,9 +1404,8 @@
   .ut-seg { display: flex; gap: 4px; }
   .ut-seg i { flex: 1; padding: 4px 0; border-radius: 99px; border: 1px solid var(--line); font: 600 8.5px var(--f-body); font-style: normal; text-align: center; color: var(--fg2); }
   .ut-seg i.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-  /* ingedrukt: even kleiner en weer terug (alleen schalen, het element schuift niet) */
-  .pressed { animation: utpress .42s ease !important; }
-  @keyframes utpress { 45% { transform: scale(.93); filter: brightness(.9); } 100% { transform: none; filter: none; } }
+  /* ingedrukt: even kleiner en weer terug. Dat gebeurt in tapOn met een losse animatie op "scale": een CSS-animatie hier
+     verving de inschuif-animatie van het element (bijv. de downloadmelding), waardoor het naar zijn beginplek sprong */
   .ut-store { position: absolute; left: 8px; right: 8px; top: 196px; z-index: 4; padding: 8px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 5px; animation: utup .35s .2s ease both; }
   .ut-sh { display: flex; justify-content: space-between; align-items: baseline; }
   .ut-sh b { font: 700 11px var(--f-body); } .ut-sh small { font-size: 9.5px; color: var(--muted); }
@@ -1981,8 +2024,8 @@
   applyLook();
   const S = { tab: 'rooster', rView: ls.get('cp:rview', 'week'), /* eerste keer: de hele week; daarna wat je zelf koos */ dev: [], devSeen: new Set(), devOn: false, grades: ls.get('cp:cache:grades', null), gradesErr: null, loadingGrades: false, ovPeriod: null,
     hwMonday: defaultMonday(), hw: {}, rMonday: defaultMonday(), rooster: {}, rDay: null, abs: null, packBusy: false, fresh: {}, failT: {} };
-  /* ontwikkelaar "Altijd open": alleen in de opslag van de app op deze telefoon (gaat nergens heen, ook niet mee
-     naar een ander account). Dan staat Ontwikkelaar altijd open zonder code, en krijg je ook canary-updates */
+  /* ontwikkelaar "Zonder code": alleen in de opslag van de app op deze telefoon (gaat nergens heen, ook niet mee
+     naar een ander account). Dan staat het kopje Ontwikkelaar er (dicht, tik om te openen) zonder code, en krijg je ook canary-updates */
   const devAlways = () => !!ls.get('cp:devAlways', false);
   if (devAlways()) S.devOn = true;
   /* ontwikkelaar: tikvlakken tonen (alleen op deze telefoon) */
@@ -2867,6 +2910,90 @@
     }
     show();
   }
+  /* het derde vakje bovenaan Cijfers: steeds een ander feitje (beste cijfer, hoogste gemiddelde, voldoendes…).
+     Elke keer dat je de app opent een volgende, en daarna elke 10 minuten. Nog niet geopende cijfers tellen niet mee
+     (anders verraadt het vakje ze) */
+  const FACT_MS = 10 * 60 * 1000;
+  /* letter in plaats van cijfer: true = voldoende (V, RV, G, ZG), false = onvoldoende (O, ZO), null = onbekend */
+  const letterPass = v => { const s = String(v || '').trim().toLowerCase(); return /^(v|rv|g|zg|gd|voldoende|voldaan|goed)$/.test(s) ? true : /^(o|zo|ov|onvoldoende|niet voldaan)$/.test(s) ? false : null; };
+  function gradeFacts(p, nums) {
+    const data = S.grades, F = [];
+    const nm = afk => { const s = data.subjects.find(x => x.afk === afk); return s ? s.name : afk.toUpperCase(); };
+    const A = afk => esc(afk.toUpperCase());
+    /* per vak en periode: een nog niet geopend cijfer verandert het gemiddelde, dus dat gemiddelde niet gebruiken */
+    const hidden = new Set(store.init ? allGrades().filter(isNew).map(g => g.afk + '|' + g.p) : []);
+    const gemOf = (s, x) => hidden.has(s.afk + '|' + x) ? null : toNum((s.periods[x] || {}).gem);
+    if (nums.length) {
+      const b = nums.reduce((a, c) => c.num > a.num ? c : a);
+      F.push({ k: 'best', v: esc(dec(b.val)), l: A(b.afk) + ' · beste', t: 'Je beste cijfer, bij ' + esc(nm(b.afk)) });
+    }
+    const gems = data.subjects.map(s => ({ s, g: gemOf(s, p) })).filter(x => x.g != null);
+    if (gems.length > 1) {
+      const t = gems.reduce((a, c) => c.g > a.g ? c : a);
+      F.push({ k: 'topgem', v: esc(dec(t.g.toFixed(1))), l: A(t.s.afk) + ' · hoogste gem.', t: 'Je hoogste gemiddelde, bij ' + esc(nm(t.s.afk)) });
+    }
+    /* voldoendes: elk los cijfer (ook elke losse SO; het SO-blok zelf is geen gehaald cijfer en telt niet). Een V(oldaan),
+       G(oed) en dergelijke telt als voldoende, een O(nvoldoende) als onvoldoende */
+    const lets = allGrades().filter(g => g.p === p && g.num == null && letterPass(g.val) != null && !(store.init && isNew(g)));
+    const tot = nums.length + lets.length;
+    if (tot > 1) {
+      const ok = nums.filter(g => g.num >= 5.5).length + lets.filter(g => letterPass(g.val)).length;
+      F.push({ k: 'vold', v: ok + '/' + tot, l: 'voldoendes', t: lets.length ? 'Cijfers van 5,5 of hoger (een V telt als voldoende)' : 'Cijfers van 5,5 of hoger' });
+    }
+    const eight = nums.filter(g => g.num >= 8).length;
+    if (eight) F.push({ k: 'eight', v: String(eight), l: eight === 1 ? 'cijfer 8 of hoger' : 'cijfers 8 of hoger', t: 'Zoveel keer haalde je een 8 of hoger' });
+    const per = {};
+    nums.forEach(g => { per[g.afk] = (per[g.afk] || 0) + 1; });
+    const most = Object.keys(per).sort((a, b) => per[b] - per[a])[0];
+    if (most && per[most] > 1) F.push({ k: 'most', v: String(per[most]), l: A(most) + ' · meeste cijfers', t: 'Bij ' + esc(nm(most)) + ' heb je de meeste cijfers' });
+    /* gestegen: welk gemiddelde ging het meest omhoog sinds de vorige periode (niet bij Eind) */
+    const i = data.periods.indexOf(p);
+    if (i > 0 && !(p === data.last && data.periods.length > 2)) {
+      const q = data.periods[i - 1];
+      const up = data.subjects.map(s => ({ s, d: gemOf(s, p) != null && gemOf(s, q) != null ? gemOf(s, p) - gemOf(s, q) : null })).filter(x => x.d != null && x.d >= 0.1);
+      if (up.length) { const u = up.reduce((a, c) => c.d > a.d ? c : a); F.push({ k: 'up', v: '+' + esc(dec(u.d.toFixed(1))), l: A(u.s.afk) + ' · gestegen', t: esc(nm(u.s.afk)) + ' ging het meest omhoog sinds periode ' + esc(q) }); }
+    }
+    return F;
+  }
+  /* welk feitje nu: bij elke start van de app één verder, daarna elke 10 minuten; zelf gekozen (in de lijst) tot de volgende wissel */
+  function factSlot() {
+    if (S.factT0 == null) { S.factT0 = Date.now(); S.factBase = (+ls.get('cp:factIdx', 0) || 0) + 1; ls.set('cp:factIdx', S.factBase); }
+    return S.factBase + Math.floor((Date.now() - S.factT0) / FACT_MS);
+  }
+  function currentFact(F) {
+    if (!F.length) return null;
+    const slot = factSlot();
+    if (S.factPick && S.factPick.slot === slot) { const f = F.find(x => x.k === S.factPick.k); if (f) return f; }
+    return F[slot % F.length];
+  }
+  const factInner = f => f ? `<b>${f.v}</b><span>${f.l}</span><i class="chev" aria-hidden="true">›</i>` : `<b>–</b><span>Beste</span>`;
+  /* het vakje vervangen met een korte animatie (zonder de hele pagina opnieuw te tekenen) */
+  function swapFact(f) {
+    const el = main.querySelector('[data-a=facts]');
+    if (!el || !f || el.dataset.k === f.k) return;
+    el.dataset.k = f.k; S.factLastK = f.k;
+    el.innerHTML = factInner(f);
+    el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+    main.querySelectorAll('.fact-row').forEach(r => r.classList.toggle('on', r.dataset.fk === f.k));
+  }
+  setInterval(() => { if (S.tab === 'cijfers' && S.factList && !document.hidden) swapFact(currentFact(S.factList)); }, 20000);
+  /* de app weer openen vanuit de achtergrond (langer dan een minuut weg) telt ook als "opnieuw openen": volgend feitje */
+  let factAway = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { factAway = Date.now(); return; }
+    if (factAway && Date.now() - factAway > 60000 && S.factT0 != null) {
+      S.factBase++; ls.set('cp:factIdx', S.factBase);
+      if (S.tab === 'cijfers' && S.factList) swapFact(currentFact(S.factList));
+    }
+    factAway = 0;
+  });
+  /* onderaan Cijfers: een smalle knop naar het PTO (alle toetsen van het jaar per vak) op de schoolsite, in de browser.
+     Daar ben je niet ingelogd, dus eerst inloggen met je schoolaccount */
+  const ptoLink = () => `<button class="card-box pto-link" data-a="ptosite"><span class="fold-t"><b>Check hier je toetsen (PTO)</b><small>Alle toetsen van dit jaar per vak, op de schoolwebsite. Daar log je eerst nog in.</small></span><i class="chev" aria-hidden="true">›</i></button>`;
+  function openPtoSite() {
+    toast('Log in de browser in met je schoolaccount');
+    if (Native && Native.open) Native.open('https://' + HOST + P_PTO);
+  }
   function renderGrades() {
     setHeader('Cijfers');
     const data = S.grades;
@@ -2882,13 +3009,22 @@
     const gems = data.subjects.map(s => toNum((s.periods[p] || {}).gem)).filter(n => n != null);
     const avg = gems.length ? (gems.reduce((a, b) => a + b, 0) / gems.length).toFixed(1) : '–';
     const nums = inP.filter(g => g.num != null && !(store.init && isNew(g)));
-    const best = nums.length ? nums.reduce((a, b) => b.num > a.num ? b : a) : null;
+    /* Eind: laten zien van welke periodecijfers het eindcijfer het gemiddelde is (bijv. Periode 1 6,9 en Periode 2 5,8) */
+    const isEind = p === data.last && data.periods.length > 2;
+    const eindParts = (s, hid) => {
+      const ps = data.periods.slice(0, -1).map(x => { const q = s.periods[x] || {}; return { x, v: q.gem || q.rapport }; }).filter(o => o.v);
+      return ps.length ? `<div class="eind-ps${hid}">${ps.map(o => `<span>Periode ${esc(o.x)} <b>${esc(dec(o.v))}</b></span>`).join('<i aria-hidden="true">+</i>')}</div>` : '';
+    };
+    const facts = S.factList = gradeFacts(p, nums), fact = currentFact(facts);
+    const factSwap = fact && S.factLastK && S.factLastK !== fact.k;
+    S.factLastK = fact ? fact.k : null;
     const pLabel = x => x === data.last && data.periods.length > 2 ? 'Eind' : 'Periode ' + x;
     const withGrades = [], without = [];
     data.subjects.forEach(s => {
       const gs = inP.filter(g => g.afk === s.afk);
       const per = s.periods[p] || {};
-      (gs.length || per.gem || per.rapport ? withGrades : without).push({ s, gs, per });
+      const parts = isEind && data.periods.slice(0, -1).some(x => (s.periods[x] || {}).gem || (s.periods[x] || {}).rapport);
+      (gs.length || per.gem || per.rapport || parts ? withGrades : without).push({ s, gs, per });
     });
     main.innerHTML = `<div class="pad">
       ${newBanner()}
@@ -2897,8 +3033,12 @@
       <div class="swipe-area grades"><div class="stats">
         <div class="stat acc"><b>${dec(avg)}</b><span>Gem. rapport</span></div>
         <div class="stat"><b>${inP.length}</b><span>Cijfers</span></div>
-        <div class="stat"><b>${best ? esc(dec(best.val)) : '–'}</b><span>${best ? esc(best.afk.toUpperCase()) + ' · beste' : 'Beste'}</span></div>
+        ${fact ? `<button class="stat fact${factSwap ? ' swap' : ''}${S.factsOpen ? ' open' : ''}" data-a="facts" data-k="${fact.k}" aria-expanded="${!!S.factsOpen}" aria-label="Meer feitjes over je cijfers">${factInner(fact)}</button>` : `<div class="stat">${factInner(null)}</div>`}
       </div>
+      ${fact ? `<div class="facts${S.factsOpen ? ' open' : ''}"><div class="facts-in"><div class="facts-box">
+        ${facts.map(f => `<button class="fact-row${f.k === fact.k ? ' on' : ''}" data-fk="${f.k}"><span>${f.t}</span><b>${f.v}</b></button>`).join('')}
+        <p class="small muted facts-note">Wisselt elke keer dat je de app opent en elke 10 minuten. Tik op een regel om die bovenaan te zetten.</p>
+      </div></div></div>` : ''}
       ${calcEntry()}
       ${S.gradesErr ? errBox(S.gradesErr.message === 'login' ? 'Je bent uitgelogd. Dit zijn de laatst opgehaalde cijfers.' : S.gradesErr) : ''}
       ${withGrades.map(({ s, gs, per }) => {
@@ -2907,15 +3047,30 @@
         return `<div class="card-box"><div class="vak-h"><div class="em">${emoji(s.afk)}</div>
           <div class="nm"><b>${esc(s.name)}</b><span class="${hid}">${per.gem ? 'Gemiddeld ' + esc(dec(per.gem)) : 'Nog geen gemiddelde'}</span></div>
           ${rg ? `<div class="rap${hid}"><div class="badge gc">${esc(dec(rg.val))}</div><span>Rapport</span></div>` : ''}</div>
+          ${isEind ? eindParts(s, store.init && allGrades().some(g => g.afk === s.afk && isNew(g)) ? ' hide-new' : '') : ''}
           ${gs.length ? `<div class="chips">${gradeChips(gs)}</div>` : ''}
         </div>`;
       }).join('') || emptyHtml('cijfers', 'Nog geen cijfers in deze periode', 'Zodra er een cijfer is, kun je het hier unboxen.')}
       ${without.length ? `<p class="small muted">Nog niks voor: ${without.map(x => esc(x.s.name)).join(', ')}</p>` : ''}
+      ${ptoLink()}
     </div></div>`;
+    main.querySelector('[data-a=ptosite]').onclick = openPtoSite;
     main.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { S.ovPeriod = b.dataset.p; renderGrades(); }; });
     main.querySelectorAll('.chip[data-id]').forEach(b => { b.onclick = () => showModal(findGrade(b.dataset.id)); });
     main.querySelectorAll('[data-new]').forEach(b => { b.onclick = () => openQueue([findGrade(b.dataset.new)]); });
     bindSob(main);
+    /* op het feitjes-vakje tikken: de hele lijst schuift eronder open (en weer dicht) */
+    const fb = main.querySelector('[data-a=facts]');
+    if (fb) fb.onclick = () => {
+      S.factsOpen = !S.factsOpen;
+      fb.classList.toggle('open', S.factsOpen);
+      fb.setAttribute('aria-expanded', S.factsOpen);
+      main.querySelector('.facts').classList.toggle('open', S.factsOpen);
+      buzz(6);
+    };
+    main.querySelectorAll('[data-fk]').forEach(r => {
+      r.onclick = () => { S.factPick = { k: r.dataset.fk, slot: factSlot() }; buzz(6); swapFact(facts.find(f => f.k === r.dataset.fk)); };
+    });
     const oy = main.querySelector('[data-a=oldyear]');
     if (oy) oy.onclick = () => openOldYear(data.prevUrl);
     const oa = main.querySelector('[data-a=openall]');
@@ -3049,16 +3204,16 @@
   function overgangCard() {
     const o = overgang();
     if (!o) return '';
-    if (o.none) return `<div class="card-box"><div class="setting-h">Ga ik over?</div><div class="small muted">Zodra je rapportcijfers hebt, rekent de app hier uit of je overgaat.</div></div>`;
-    if (!o.level) return `<div class="card-box"><div class="setting-h">Ga ik over?</div><div class="small muted">De app weet je klas nog niet. Open even je rooster, dan rekent hij het hier uit.</div></div>`;
-    if (!o.supported) return `<div class="card-box"><div class="setting-h">Ga ik over?</div><div class="small muted">Voor jouw klas${o.level ? ' (' + esc(o.level) + ' ' + o.year + ')' : ''} gelden andere overgangsnormen (bijvoorbeeld met een combinatiecijfer). Die rekent de app nog niet uit.</div></div>`;
+    const msg = t => foldCard('overgang', 'Ga ik over?', 'Nog niet uit te rekenen', `<div class="small muted">${t}</div>`, { cls: 'ovcard' });
+    if (o.none) return msg('Zodra je rapportcijfers hebt, rekent de app hier uit of je overgaat.');
+    if (!o.level) return msg('De app weet je klas nog niet. Open even je rooster, dan rekent hij het hier uit.');
+    if (!o.supported) return msg(`Voor jouw klas${o.level ? ' (' + esc(o.level) + ' ' + o.year + ')' : ''} gelden andere overgangsnormen (bijvoorbeeld met een combinatiecijfer). Die rekent de app nog niet uit.`);
     const { r, E, names, core, lift } = o;
     const state = r.ok ? ['over', 'Je gaat over'] : lift.length ? ['bespreking', 'Bespreking'] : ['niet', 'Nog niet'];
     const line = (ok, text) => `<div class="ov-line ${ok ? 'ok' : 'no'}"><span>${ok ? '✓' : '✗'}</span><span>${text}</span></div>`;
     const coreTxt = core.map(a => `${esc(a.toUpperCase())} ${E[a]}`).join(' · ');
     /* dicht: alleen de uitkomst; tik op de kop (met ›) en de uitleg schuift er soepel onder */
-    return `<div class="card-box ovcard${S.ovOpen ? ' open' : ''}"><button class="ov-h" data-a="ovtoggle" aria-expanded="${!!S.ovOpen}"><span class="setting-h" style="margin:0">Ga ik over?</span><span class="ov-right"><span class="ov-pill ${state[0]}">${state[1]}</span><i class="chev" aria-hidden="true">›</i></span></button>
-      <div class="ov-more"><div class="ov-more-in">
+    return foldCard('overgang', 'Ga ik over?', `Overgangsnormen voor ${esc(o.level)} ${o.year}`, `<div class="ov-list">
       <div class="small muted">${o.prognose ? 'Als het zo blijft: ' : ''}eindcijfers met de overgangsnormen van school voor ${esc(o.level)} ${o.year}.</div>
       <div class="ov-chips">${Object.keys(E).sort().map(a => `<span class="ov-chip${E[a] < 6 ? ' low' : ''}" title="${esc(names[a])}">${esc(a.toUpperCase())} <b>${E[a]}</b></span>`).join('')}</div>
       ${line(r.A, o.level === 'vwo' ? `Ne, En en Wi een 6 of hoger <span class="muted">(${coreTxt})</span>` : `Ne, En en Wi: hooguit één 5, de rest 6 of hoger <span class="muted">(${coreTxt})</span>`)}
@@ -3067,10 +3222,20 @@
       ${!r.ok && lift.length ? `<div class="small" style="margin-top:4px">Eén punt hoger bij ${lift.map(a => `<b>${esc(names[a])}</b>`).join(' of ')} en je gaat over. Nu kom je in bespreking.</div>` : ''}
       ${!r.ok && !lift.length ? '<div class="small" style="margin-top:4px">Er moet meer dan één cijfer omhoog. Kijk bij "Wat moet ik halen?" welk cijfer je per vak nodig hebt.</div>' : ''}
       ${o.extra ? line(o.extra.ok, `Extra vak in havo 4: geen tekort bij Ne/En/Wi en gemiddeld 6,8+ <span class="muted">(nu ${dec(o.extra.avg.toFixed(2))})</span>`) : ''}
-      <div class="small muted" style="margin-top:6px">Een indicatie: de rapportvergadering beslist, en kijkt ook naar inzet en motivatie.</div></div></div></div>`;
+      <div class="small muted" style="margin-top:6px">Een indicatie: de rapportvergadering beslist, en kijkt ook naar inzet en motivatie.</div></div>`, { cls: 'ovcard', right: `<span class="ov-pill ${state[0]}">${state[1]}</span>` });
+  }
+  /* inklapbare kaart (Meer): dicht alleen het kopje met een korte samenvatting en ›; open schuift de inhoud eronder,
+     met onderaan een ✕ om hem weer klein te maken (blijft onthouden zolang de app open is).
+     opt.right: iets rechts in het kopje (bijv. de uitkomst van "Ga ik over?"), opt.pic: een kleurvlakje links, opt.cls: extra klasse */
+  function foldCard(key, title, sum, inner, opt = {}) {
+    S.fold = S.fold || {};
+    const open = !!S.fold[key];
+    return `<div class="card-box fold${open ? ' open' : ''}${opt.cls ? ' ' + opt.cls : ''}" data-fold="${key}">
+      <button class="fold-h" data-foldt aria-expanded="${open}">${opt.pic ? `<span class="sr-pic" style="--pic:${opt.pic}"></span>` : ''}<span class="fold-t"><b>${title}</b><small>${sum}</small></span><span class="fold-r">${opt.right || ''}<i class="chev" aria-hidden="true">›</i></span></button>
+      <div class="fold-body"><div class="fold-in">${inner}<button class="fold-x" data-foldt aria-label="${title} inklappen"><span aria-hidden="true">✕</span></button></div></div></div>`;
   }
   function calcCard() {
-    return `<div class="card-box" data-calcbox><div class="setting-h">Wat moet ik halen?</div><div data-calcbody>${calcBody()}</div></div>`;
+    return foldCard('calc', 'Wat moet ik halen?', 'Welk cijfer je nodig hebt voor je doel of je eindcijfer', `<div data-calcbody>${calcBody()}</div>`);
   }
   /* alleen het rekenblok opnieuw tekenen, zodat een invoerveld de focus houdt */
   function bindCalc(root) {
@@ -4155,30 +4320,35 @@
     draw();
     app.appendChild(m);
   }
+  /* inhoud van Thema: los als paneel (in kaarten) of in de inklapbare kaart bij Meer (met kopjes) */
+  function themeHtml(inFold) {
+    const sec = (t, h) => inFold ? `<div class="setting-h sub" style="font-size:15px">${t}</div>${h}` : `<div class="card-box"><div class="setting-h">${t}</div>${h}</div>`;
+    return sec('Weergave', `<div class="seg">${[['light', 'Wit'], ['dark', 'Zwart']].map(([k, l]) => `<button class="${theme === k ? 'on' : ''}" data-theme="${k}">${l}</button>`).join('')}</div>
+          <div class="lbl" style="margin:14px 0 10px">Accentkleur</div>
+          <div class="swatches">${SWATCHES.map(c => `<button class="sw${c === accent ? ' on' : ''}" style="--c:${c}" data-c="${c}" aria-label="Kleur ${c}"></button>`).join('')}
+            <label class="sw custom${SWATCHES.indexOf(accent) < 0 ? ' on' : ''}" aria-label="Eigen kleur"><input type="color" id="accent-pick" value="${accent}"></label></div>`)
+      + sec('Widget', `<div class="small muted" style="margin:-4px 0 10px">Hoe de widget op je ${IOS ? 'beginscherm' : 'startscherm'} eruitziet.</div>
+          ${widgetColorHtml()}
+          ${widgetPreview('wd', widgetTheme())}`)
+      + sec('App-icoon', `${iconGrid(shownIcon())}
+          <p class="small muted" style="margin-top:8px">${IOS ? 'Bij het wisselen laat iOS even een melding zien dat het icoon is veranderd.' : 'Na het wisselen kan het icoon op je startscherm even verdwijnen en terugkomen.'}</p>`);
+  }
+  function bindTheme(p, draw) {
+    p.querySelectorAll('[data-icon]').forEach(b => { b.onclick = () => { setIcon(b.dataset.icon); draw(); }; });
+    p.querySelectorAll('[data-theme]').forEach(b => { b.onclick = () => { theme = b.dataset.theme; ls.set('cp:theme', theme); applyLook(); draw(); }; });
+    bindWidgetColor(p, draw); /* achtergrond en eigen accentkleur van de widget (leeg = dezelfde als de app) */
+    const setAccent = c => { accent = applyAccent(c); ls.set('cp:accent', accent); widgetLook(); draw(); };
+    p.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => setAccent(b.dataset.c); });
+    const ci = p.querySelector('#accent-pick');
+    if (ci) { ci.oninput = () => { accent = applyAccent(ci.value); }; ci.onchange = () => setAccent(ci.value); }
+  }
   function openThemes(onClose) {
     const p = document.createElement('div');
     p.className = 'panel';
     const draw = () => {
-      p.innerHTML = `<div class="panel-h"><h2>Thema</h2><button class="btn" data-a="done">Klaar</button></div>
-        <div class="card-box"><div class="setting-h">Weergave</div>
-          <div class="seg">${[['light', 'Wit'], ['dark', 'Zwart']].map(([k, l]) => `<button class="${theme === k ? 'on' : ''}" data-theme="${k}">${l}</button>`).join('')}</div>
-          <div class="lbl" style="margin:14px 0 10px">Accentkleur</div>
-          <div class="swatches">${SWATCHES.map(c => `<button class="sw${c === accent ? ' on' : ''}" style="--c:${c}" data-c="${c}" aria-label="Kleur ${c}"></button>`).join('')}
-            <label class="sw custom${SWATCHES.indexOf(accent) < 0 ? ' on' : ''}" aria-label="Eigen kleur"><input type="color" id="accent-pick" value="${accent}"></label></div></div>
-        <div class="card-box"><div class="setting-h">Widget</div>
-          <div class="small muted" style="margin:-4px 0 10px">Hoe de widget op je ${IOS ? 'beginscherm' : 'startscherm'} eruitziet.</div>
-          ${widgetColorHtml()}
-          ${widgetPreview('wd', widgetTheme())}</div>
-        <div class="card-box"><div class="setting-h">App-icoon</div>${iconGrid(shownIcon())}
-          <p class="small muted" style="margin-top:8px">${IOS ? 'Bij het wisselen laat iOS even een melding zien dat het icoon is veranderd.' : 'Na het wisselen kan het icoon op je startscherm even verdwijnen en terugkomen.'}</p></div>`;
+      p.innerHTML = `<div class="panel-h"><h2>Thema</h2><button class="btn" data-a="done">Klaar</button></div>${themeHtml(false)}`;
       p.querySelector('[data-a=done]').onclick = close;
-      p.querySelectorAll('[data-icon]').forEach(b => { b.onclick = () => { setIcon(b.dataset.icon); draw(); }; });
-      p.querySelectorAll('[data-theme]').forEach(b => { b.onclick = () => { theme = b.dataset.theme; ls.set('cp:theme', theme); applyLook(); draw(); }; });
-      bindWidgetColor(p, draw); /* achtergrond en eigen accentkleur van de widget (leeg = dezelfde als de app) */
-      const setAccent = c => { accent = applyAccent(c); ls.set('cp:accent', accent); widgetLook(); draw(); };
-      p.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => setAccent(b.dataset.c); });
-      const ci = p.querySelector('#accent-pick');
-      if (ci) { ci.oninput = () => { accent = applyAccent(ci.value); }; ci.onchange = () => setAccent(ci.value); }
+      bindTheme(p, draw);
     };
     function close() { p.remove(); if (onClose) onClose(); }
     p.closePanel = close;
@@ -4339,7 +4509,7 @@
     ownrem: ['Reminders', 'Tik op <b>+ Zet reminder</b>, typ waaraan je moet denken en kies de dag en tijd. Je ziet ze ook onderaan je rooster.'],
     meldingen: ['Meldingen', 'Kies per soort <b>Geluid</b>, <b>Trillen</b>, <b>Stil</b> of <b>Uit</b>. Komt er niks binnen? Tik onderaan op <b>Melding op je scherm laten zien</b>.'],
     hwremind: ['Huiswerkherinneringen', 'Kies wanneer je een seintje krijgt voordat huiswerk af moet zijn. <b>Standaard</b> geldt voor alles, per vak kun je het anders instellen.'],
-    themes: ['Thema', 'Tik hier voor <b>Wit</b> of <b>Zwart</b>, je eigen accentkleur en het icoontje op je startscherm.'],
+    themes: ['Thema', 'Tik op <b>Thema</b> voor <b>Wit</b> of <b>Zwart</b>, je eigen accentkleur, de widget en het icoontje op je startscherm.'],
     data: ['Datagebruik', 'Tik hier om te kiezen hoe vaak de app kijkt op <b>wifi</b> en op <b>4G/5G</b>. Je ziet ook hoeveel data dat ongeveer kost.'],
     sidestore: ['Automatisch vernieuwen', 'Tik hier en stel het één keer in: zonder vernieuwen door SideStore opent C.R.H na 7 dagen niet meer. Je ziet er ook hoeveel dagen hij nog werkt.']
   };
@@ -4370,11 +4540,12 @@
     ['huiswerk', 'huiswerk', () => main.querySelector('.swipe-area')],
     /* met de regel "Leerjaar … ‹ Vorige jaren" erbij, want daar gaat de uitleg ook over */
     ['cijfers', 'cijfers', () => { const y = main.querySelector('.yearrow'), a = main.querySelector('.swipe-area.grades'); return a ? (y ? [y, a] : a) : main.querySelector('.bn.first'); }],
-    ['calc', 'meer', () => main.querySelector('[data-calcbox]')],
-    ['overgang', 'meer', () => main.querySelector('.ovcard') || [...main.querySelectorAll('.card-box')].find(c => /Ga ik over\?/.test(c.textContent))],
+    /* Meer in de volgorde van de pagina: eerst de gewone kaarten, dan de inklapbare */
     ['ownrem', 'meer', () => { const b = main.querySelector('[data-a=ownadd]'); return b && b.closest('.card-box'); }],
+    ['calc', 'meer', () => tourFold('calc')],
+    ['overgang', 'meer', () => main.querySelector('[data-fold=overgang]')],
     ['meldingen', 'meer', () => tourFold('meldingen')],
-    ['themes', 'meer', () => main.querySelector('[data-a=themes]')],
+    ['themes', 'meer', () => main.querySelector('[data-fold=theme]')],
     ['data', 'meer', () => { tourFold('inst'); return main.querySelector('[data-a=data]'); }],
     /* iPhone: zonder vernieuwen werkt de app na 7 dagen niet meer */
     ...(IOS ? [['sidestore', 'meer', () => main.querySelector('[data-a=sidestore]')]] : [])
@@ -4484,7 +4655,7 @@
   /* canary-updates (ontwikkelaarsopties): alleen op deze telefoon, dan ook pre-releases van GitHub */
   /* alleen als het ontwikkelaarsscherm met de code is ontgrendeld (dat geldt tot je de app sluit) én Canary-updates aan staat;
      zonder code krijg je altijd gewone versies, ook als de schakelaar van een eerdere keer nog aan staat */
-  /* met "Altijd open" (ontwikkelaar) altijd canary; staat die uit, dan zoals eerst: alleen met de code én de schakelaar */
+  /* met "Zonder code" (ontwikkelaar) altijd canary; staat die uit, dan zoals eerst: alleen met de code én de schakelaar */
   /* opnieuw naar de nieuwste versie kijken (bijv. na het wisselen tussen canary en gewoon) */
   const resetUpdCheck = () => { ls.set('cp:updFound', null); ls.set('cp:updCheck', 0); };
   const canaryOn = () => !!(S.devOn && (devAlways() || ls.get('cp:canary', false)));
@@ -4531,11 +4702,15 @@
       catch (e) { if (manual) toast('Kon niet kijken of er een update is'); return; }
     }
     if (!u || (!test && !newer(u.v, cur))) { if (manual) toast('Je hebt de nieuwste versie (' + cur + ')'); return; }
-    let tries = 0;
+    let tries = 0, calm = 0;
     const attempt = () => {
       const sn = ls.get('cp:updSnooze', null);
       if (app.querySelector('.upd') || (!manual && sn && sn.v === u.v && Date.now() < sn.until)) return;
-      if (app.querySelector('.modal, .ov, .terms, .tipcard, .tour')) { if (++tries < 60) setTimeout(attempt, 1000); return; }
+      /* niet midden in iets anders: een venster, cijfer unboxen, de rondleiding, of vernieuwen (draaiend rondje,
+         cijfers nog aan het laden). Pas als het een halve seconde rustig is, zodat het scherm eerst klaar is met tekenen */
+      const busy = app.querySelector('.modal, .ov, .terms, .tipcard, .tour') || sh.querySelector('.ptr.spin, [data-a=refresh].spin') || S.loadingGrades || S.packBusy;
+      if (busy) calm = 0;
+      if (busy || (!manual && calm < 1)) { if (!busy) calm++; if (++tries < 120) setTimeout(attempt, 500); return; }
       updSheet(u);
     };
     attempt();
@@ -4578,7 +4753,9 @@
       fing.style.transform = `translate(${b.left - p.left + b.width / 2 - 14}px, ${b.top - p.top + b.height / 2 - 14}px)`;
       await sleep(700); if (id !== run) return;
       /* indrukken en weer loslaten: even kleiner en dan terug (blijft niet ingedrukt staan) */
-      fing.classList.add('tap'); t.classList.remove('pressed'); void t.offsetWidth; t.classList.add('pressed');
+      fing.classList.add('tap'); t.classList.add('pressed');
+      /* alleen schalen (los van transform en van andere animaties), dus het element blijft op zijn plek */
+      try { t.animate([{ scale: 1, filter: 'none' }, { scale: .93, filter: 'brightness(.9)', offset: .45 }, { scale: 1, filter: 'none' }], { duration: 420, easing: 'ease' }); } catch (e) {}
       await sleep(420); fing.classList.remove('tap'); fing.style.opacity = '0';
     };
     const say = (nr, text) => { cap.innerHTML = `<span><b class="ut-nr">${nr}</b> ${text}</span>`; };
@@ -4692,14 +4869,18 @@
       if (S.tab === 'rooster' && !sh.querySelector('.modal, .panel, .ov')) renderRooster(); /* vakje "Update beschikbaar" onderaan */
       toast('Je krijgt het over ' + LATER.find(x => x[0] === later)[1] + ' weer te zien');
     };
-    go.onclick = () => {
-      if (!canUpdate()) { msg.textContent = 'Updaten kan alleen in de app.'; return; }
+    const startDl = () => {
       go.disabled = true;
       msg.textContent = IOS ? 'SideStore openen…' : 'Downloaden…';
       if (!IOS) ls.set('cp:updDl', 1); /* na de update: tip om de download op te ruimen */
       Native.installUpdate(u.url);
-      /* de eerste keer: de uitleg erover (de download loopt ondertussen gewoon door) */
-      if (!IOS && !ls.get('cp:updTut', 0)) updTutorial();
+    };
+    go.onclick = () => {
+      if (!canUpdate()) { msg.textContent = 'Updaten kan alleen in de app.'; return; }
+      /* meteen downloaden (op de achtergrond), en op Android tegelijk altijd de uitleg laten zien (gewone versie en
+         canary). Nog nooit gezien: helemaal afkijken; al eens gezien: met Overslaan (zie updTutorial) */
+      startDl();
+      if (!IOS) updTutorial();
     };
     window.__cpUpd = (st, pct) => {
       if (st === 'busy') { go.disabled = true; msg.textContent = 'Downloaden… ' + (pct || 0) + '%'; return; }
@@ -4904,7 +5085,7 @@
         const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ichthusplus:' + m.querySelector('[data-f=code]').value.trim()));
         hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
       } catch (e) {}
-      if (hex === DEV_HASH) { S.devOn = true; m.remove(); redraw(); }
+      if (hex === DEV_HASH) { S.devOn = true; S.devOpen = true; m.remove(); redraw(); }
       else if (m.querySelector('[data-f=code]').value.trim().toLowerCase() === 'joep') { m.remove(); openUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'); } /* 🎵 */
       else m.querySelector('.zerr').innerHTML = errBox('Verkeerde code.');
     };
@@ -4931,9 +5112,10 @@
     const subs = devSubjects();
     const d = S.devForm || (S.devForm = { afk: subs[0][0], val: '7.5', w: 1, soort: 'Schriftelijke overhoring', ntype: 'grades', delay: 10 });
     const left = S.devTimerEnd ? Math.max(0, Math.ceil((S.devTimerEnd - Date.now()) / 1000)) : null;
+    /* alleen te zien na het kleine linkje Ontwikkelaar onderaan (met de code, of zonder als "Zonder code" aan staat) */
     return `<div class="card-box dev-box"><div class="setting-h">Ontwikkelaar</div>
       <div class="small muted">Testcijfers zijn weg zodra je de app sluit.</div>
-      <label class="toggle-row" style="padding:10px 0 4px"><span><b>Altijd open</b><small>${devAlways() ? 'aan: Ontwikkelaar staat altijd open zonder code, en je krijgt canary-updates' : 'uit: elke keer de code, en alleen canary als je dat hieronder aanzet'}. Alleen op deze telefoon.</small></span><input type="checkbox" data-a="devalways"${devAlways() ? ' checked' : ''}><i class="toggle"></i></label>
+      <label class="toggle-row" style="padding:10px 0 4px"><span><b>Zonder code</b><small>${devAlways() ? 'aan: tik op Ontwikkelaar en hij gaat open zonder code, en je krijgt canary-updates' : 'uit: elke keer de code, en alleen canary als je dat hieronder aanzet'}. Alleen op deze telefoon.</small></span><input type="checkbox" data-a="devalways"${devAlways() ? ' checked' : ''}><i class="toggle"></i></label>
       <label class="toggle-row" style="padding:4px 0"><span><b>Tikvlakken tonen</b><small>Rode rand = de knop, gestreept = het extra (onzichtbare) tikvlak. Alleen op deze telefoon.</small></span><input type="checkbox" data-a="showhit"${ls.get('cp:showHit', false) ? ' checked' : ''}><i class="toggle"></i></label>
       <label class="lbl sec">Testcijfer</label>
       <div class="calc-row" style="margin-top:6px"><select data-dev="afk">${subs.map(s => `<option value="${esc(s[0])}"${s[0] === d.afk ? ' selected' : ''}>${esc(s[1])}</option>`).join('')}</select>
@@ -4971,7 +5153,7 @@
       <div class="row" style="margin-top:8px;justify-content:flex-start"><button class="btn" data-a="simtime">Simuleren</button>${simOff ? '<button class="btn ghost" data-a="realtime">Echte tijd</button>' : ''}</div>
       <label class="lbl sec">Canary</label>
       <div class="small muted" style="margin-top:6px">Test-versies (pre-releases op GitHub) krijgen, alleen op deze telefoon. Gewone gebruikers krijgen die niet.${appVer() && /canary|beta/.test(appVer()) ? ' Je hebt nu canary ' + esc(appVer()) + '.' : ''}</div>
-      <label class="toggle-row" style="padding:8px 0${devAlways() ? ';opacity:.55' : ''}"><span><b>Canary-updates</b><small>${devAlways() ? 'aan door "Altijd open" hierboven' : canaryOn() ? 'aan: je krijgt ook test-versies' : 'uit: alleen gewone versies'}</small></span><input type="checkbox" data-a="canary"${canaryOn() ? ' checked' : ''}${devAlways() ? ' disabled' : ''}><i class="toggle"></i></label>
+      <label class="toggle-row" style="padding:8px 0${devAlways() ? ';opacity:.55' : ''}"><span><b>Canary-updates</b><small>${devAlways() ? 'aan door "Zonder code" hierboven' : canaryOn() ? 'aan: je krijgt ook test-versies' : 'uit: alleen gewone versies'}</small></span><input type="checkbox" data-a="canary"${canaryOn() ? ' checked' : ''}${devAlways() ? ' disabled' : ''}><i class="toggle"></i></label>
       <div class="row" style="margin-top:4px;justify-content:flex-start"><button class="btn" data-a="canarynow">Installeer nieuwste canary</button><button class="btn ghost" data-a="canarypick">Kies een versie (normaal/canary)…</button></div>
       <label class="lbl sec">Update</label>
       <div class="small muted" style="margin-top:6px">Toont het updatevenster met de nieuwste versie van GitHub, ook als je die al hebt (dan wordt dezelfde versie opnieuw geïnstalleerd).</div>
@@ -5101,7 +5283,7 @@
       ls.set('cp:devAlways', da.checked);
       /* canary verandert mee: opnieuw kijken welke versie de nieuwste is */
       resetUpdCheck();
-      toast(da.checked ? 'Ontwikkelaar staat nu altijd open, met canary-updates' : 'Altijd open uit: de volgende keer weer met de code');
+      toast(da.checked ? 'Ontwikkelaar opent nu zonder code, met canary-updates' : 'Zonder code uit: de volgende keer weer met de code');
       redraw();
     };
     const cn = main.querySelector('[data-a=canary]');
@@ -5146,8 +5328,9 @@
       redraw();
     };
     main.querySelector('[data-a=devoff]').onclick = () => {
-      S.devOn = false;
-      if (devAlways()) toast('Dicht tot je de app opnieuw opent (Altijd open staat aan)');
+      /* terug naar het kleine linkje; zonder "Zonder code" ook weer op slot achter de code */
+      S.devOpen = false;
+      if (!devAlways()) S.devOn = false;
       redraw();
     };
   }
@@ -5168,12 +5351,7 @@
     };
     const toggle = (key, title, sub, on) => `<label class="toggle-row" style="padding:8px 0"><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
       <input type="checkbox" data-n="${key}"${on ? ' checked' : ''}><i class="toggle"></i></label>`;
-    /* inklapbare kaart: dicht alleen het kopje met een korte samenvatting en ›; open schuift de inhoud eronder,
-       met onderaan een ✕ om hem weer klein te maken (blijft onthouden zolang de app open is) */
-    S.fold = S.fold || {};
-    const fold = (key, title, sum, inner) => `<div class="card-box fold${S.fold[key] ? ' open' : ''}" data-fold="${key}">
-      <button class="fold-h" data-foldt aria-expanded="${!!S.fold[key]}"><span class="fold-t"><b>${title}</b><small>${sum}</small></span><i class="chev" aria-hidden="true">›</i></button>
-      <div class="fold-body"><div class="fold-in">${inner}<button class="fold-x" data-foldt aria-label="${title} inklappen"><span aria-hidden="true">✕</span></button></div></div></div>`;
+    const fold = foldCard;
     /* per soort melding: geluid, trillen, stil of helemaal uit */
     const modeRow = (type, title, sub, mode) => `<div class="nrow"><b>${title}</b>${sub ? `<div class="small muted">${sub}</div>` : ''}
       <div class="modes">${[['geluid', 'Geluid'], ...(IOS ? [] : [['trillen', 'Trillen']]), ['stil', 'Stil'], ['uit', 'Uit']].map(([k, l]) => `<button class="${(IOS && mode === 'trillen' ? 'geluid' : mode) === k ? 'on' : ''}" data-mode="${type}:${k}">${l}</button>`).join('')}</div></div>`;
@@ -5183,14 +5361,22 @@
       const own = ownRem.upcoming();
       main.innerHTML = `<div class="pad">
         ${S.grades && S.grades.student ? `<div class="muted small">Ingelogd als ${esc(S.grades.student)}</div>` : ''}
-        ${calcCard()}
-        ${overgangCard()}
         ${absHtml()}
         <div class="card-box"><div class="setting-h">Reminders</div>
           ${own.map(r => `<button class="setrow" data-own="${esc(r.id)}"><span class="sr-t"><b>${esc(r.text)}</b><small>${esc(ownRemLabel(r))}</small></span><span class="go">›</span></button>`).join('')}
           ${own.length && ns && !ns.exact && Native.openExactSettings ? `<button class="setrow" data-a="exact"><span class="sr-t"><b>Precies op tijd</b><small>Zet "Wekkers en herinneringen" aan, anders kan een reminder een paar minuten later komen</small></span><span class="go">›</span></button>` : ''}
           <button class="linkbtn" data-a="ownadd" style="border-bottom:0;padding-bottom:0">+ Zet reminder</button>
         </div>
+        ${zm || DEMO ? `<div class="card-box"><div class="setting-h">Rooster van iemand anders</div>
+          <p class="small muted">Zoek op klas (bijv. h2c), docentcode (bijv. stl) of leerlingnummer, zoals bij Alle roosters in Zermelo. Werkt alleen als je school dat in Zermelo toestaat.</p>
+          <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input class="inp" id="zm-find" placeholder="Bijv. h2c, stl of 123456" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="btn" data-a="zmfind">Zoek</button></div>
+          <div data-zmfound></div></div>` : ''}
+        <div class="card-box"><div class="setting-h">Zermelo</div>
+          ${zm ? `<div class="listrow"><span class="muted">Gekoppeld met</span><b>${esc(zm.school)}${zm.sso ? ' · schoolaccount' : ''}</b></div><button class="linkbtn red" data-a="zmoff" style="border-bottom:0">Ontkoppelen</button>`
+            : `<p class="small muted">Koppel Zermelo voor je actuele rooster met uitval.</p><button class="linkbtn" data-a="zmon" style="border-bottom:0">Zermelo koppelen ›</button>`}
+        </div>
+        ${calcCard()}
+        ${overgangCard()}
         ${ns ? fold('meldingen', 'Meldingen', 'Huiswerk, rooster, cijfers en herinneringen', `
           ${ns.allowed ? '' : `<div class="err" style="margin-bottom:8px">${IOS ? 'Meldingen staan uit voor C.R.H. Zet ze aan bij Instellingen → C.R.H → Berichtgeving.' : 'Meldingen staan uit in de Android-instellingen voor deze app.'}</div>`}
           <button class="setrow" data-a="remind"><span class="sr-t"><b>Herinneringen instellen</b><small>Standaard: ${esc(ruleLabel(hwRules.def))}</small></span><span class="go">›</span></button>
@@ -5202,16 +5388,7 @@
           ${toggle('n_showgrade', 'Cijfer laten zien in melding', 'Uit: alleen het vak, het cijfer zie je bij het unboxen', ns.n_showgrade)}
           ${Native && Native.openNotifSettings ? `<button class="setrow" data-a="nsys" style="padding-top:10px;border-bottom:0"><span class="sr-t"><b>Melding op je scherm laten zien</b><small>${IOS ? 'In Instellingen → C.R.H → Berichtgeving: zet Toegangsscherm en Banners aan' : 'Xiaomi/Redmi: zet "Zwevende meldingen" en "Vergrendelscherm" aan voor C.R.H'}</small></span><span class="go">›</span></button>` : ''}
         `) : ''}
-        <div class="card-box"><div class="setting-h">Zermelo</div>
-          ${zm ? `<div class="listrow"><span class="muted">Gekoppeld met</span><b>${esc(zm.school)}${zm.sso ? ' · schoolaccount' : ''}</b></div><button class="linkbtn red" data-a="zmoff" style="border-bottom:0">Ontkoppelen</button>`
-            : `<p class="small muted">Koppel Zermelo voor je actuele rooster met uitval.</p><button class="linkbtn" data-a="zmon" style="border-bottom:0">Zermelo koppelen ›</button>`}
-        </div>
-        ${zm || DEMO ? `<div class="card-box"><div class="setting-h">Rooster van iemand anders</div>
-          <p class="small muted">Zoek op klas (bijv. h2c), docentcode (bijv. stl) of leerlingnummer, zoals bij Alle roosters in Zermelo. Werkt alleen als je school dat in Zermelo toestaat.</p>
-          <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input class="inp" id="zm-find" placeholder="Bijv. h2c, stl of 123456" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="btn" data-a="zmfind">Zoek</button></div>
-          <div data-zmfound></div></div>` : ''}
-        <div class="card-box"><button class="setrow" data-a="themes" style="padding:4px 0;border-bottom:0"><span class="sr-pic" style="--pic:linear-gradient(135deg, ${theme === 'light' ? '#f3f1ec' : '#0d0c0a'} 50%, ${accent} 50%)"></span>
-            <span class="sr-t"><b>Thema</b><small>${theme === 'light' ? 'Wit' : 'Zwart'} met accentkleur · app-icoon</small></span><span class="go">›</span></button></div>
+        ${fold('theme', 'Thema', `${theme === 'light' ? 'Wit' : 'Zwart'} met accentkleur, widget en app-icoon`, themeHtml(true), { pic: `linear-gradient(135deg, ${theme === 'light' ? '#f3f1ec' : '#0d0c0a'} 50%, ${accent} 50%)` })}
         ${fold('inst', 'Instellingen', 'Widget, datagebruik, tabbalk en geluid', `
           <button class="setrow" data-a="widget" style="padding-top:12px"><span class="sr-t"><b>Zien wat je hierna hebt</b><small>Widget op je ${IOS ? 'beginscherm' : 'startscherm'} met je volgende les, lokaal en uitval</small></span><span class="go">›</span></button>
           ${ns && ns.n_mob_r_mode ? `<button class="setrow" data-a="data" style="padding-top:12px"><span class="sr-t"><b>Datagebruik</b><small>Hoe vaak de app kijkt op wifi en op 4G/5G, met een schatting</small></span><span class="go">›</span></button>` : ''}
@@ -5227,6 +5404,7 @@
           <button class="linkbtn" data-a="reset">Alle cijfers opnieuw unboxen</button>
           <button class="linkbtn" data-a="tipsreset">Rondleiding opnieuw doen</button>
           <button class="linkbtn" data-a="portal">Portaal openen in browser</button>
+          <button class="linkbtn" data-a="profiel">Mijn profiel openen in browser</button>
           <button class="linkbtn red" data-a="logout">Uitloggen</button>
         </div>
         <div class="card-box"><div class="setting-h">Over C.R.H</div>
@@ -5235,7 +5413,7 @@
           ${canUpdate() ? `<button class="linkbtn" data-a="upd">Zoek naar updates <span class="muted" style="font-weight:500">· je hebt versie ${esc(appVer())}</span></button>` : ''}
           <button class="linkbtn" data-a="terms" style="border-bottom:0;padding-bottom:0">Voorwaarden en privacy bekijken</button>
         </div>
-        ${S.devOn ? devCard() : '<button class="linkbtn" data-a="dev" style="text-align:center;color:var(--muted);font-size:13px">Ontwikkelaar</button>'}
+        ${S.devOpen ? devCard() : '<button class="linkbtn" data-a="dev" style="text-align:center;color:var(--muted);font-size:13px">Ontwikkelaar</button>'}
       </div>`;
       main.querySelectorAll('[data-n]').forEach(c => { c.onchange = () => { Native.setSetting(c.dataset.n, String(c.checked)); }; });
       main.querySelectorAll('[data-mode]').forEach(b => {
@@ -5243,9 +5421,12 @@
       });
       bindCalc(main);
       const dv = main.querySelector('[data-a=dev]');
-      if (dv) dv.onclick = () => devUnlock(draw);
-      if (S.devOn) bindDev(draw);
-      main.querySelector('[data-a=themes]').onclick = () => openThemes(draw);
+      /* alleen met "Zonder code" aan meteen open; anders altijd eerst de code */
+      if (dv) dv.onclick = () => { if (devAlways()) { S.devOn = true; S.devOpen = true; draw(); } else devUnlock(draw); };
+      if (S.devOpen) bindDev(draw);
+      /* thema-keuzes in de kaart: alles opnieuw tekenen, op dezelfde plek blijven */
+      const tf = main.querySelector('[data-fold=theme]');
+      if (tf) bindTheme(tf, () => { const y = main.scrollTop; draw(); main.scrollTop = y; });
       main.querySelector('[data-a=tabs]').onclick = () => openTabs(draw);
       const ss = main.querySelector('[data-a=sidestore]');
       if (ss) ss.onclick = sideStoreSheet;
@@ -5282,8 +5463,6 @@
           if (!open && b.classList.contains('fold-x')) { const r = c.getBoundingClientRect(), M = main.getBoundingClientRect(); if (r.top < M.top) main.scrollBy({ top: r.top - M.top - 12, behavior: 'smooth' }); }
         };
       });
-      const ovt = main.querySelector('[data-a=ovtoggle]');
-      if (ovt) ovt.onclick = () => { S.ovOpen = !S.ovOpen; const c = ovt.closest('.ovcard'); c.classList.toggle('open', S.ovOpen); ovt.setAttribute('aria-expanded', S.ovOpen); buzz(6); };
       main.querySelector('[data-a=ownadd]').onclick = () => ownRemSheet(null, r => { ownRem.set(ownRem.get().concat(r)); buzz(10); toast('Reminder gezet: ' + ownRemLabel(r)); draw(); });
       main.querySelectorAll('[data-own]').forEach(b => {
         b.onclick = () => ownRemSheet(own.find(r => r.id === b.dataset.own), r => {
@@ -5354,6 +5533,8 @@
         go('cijfers');
       };
       main.querySelector('[data-a=portal]').onclick = () => { if (Native) Native.open(location.origin + P_CIJFERS); };
+      /* Mijn profiel (je gegevens bij school) opent in de browser; daar ben je niet ingelogd, dus eerst met je schoolaccount inloggen */
+      main.querySelector('[data-a=profiel]').onclick = () => { toast('Log in de browser in met je schoolaccount'); if (Native) Native.open('https://' + HOST + '/portaal/mijn_info/mijn_profiel'); };
       main.querySelector('[data-a=logout]').onclick = logoutAll;
     };
     draw();
