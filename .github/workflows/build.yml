@@ -61,5 +61,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" WSP.ipa --title "C.R.H iPhone $V" \
+          # een canary is altijd een pre-release, nooit Latest
+          EXTRA="--latest"
+          case "$GITHUB_REF_NAME" in *-canary.*) EXTRA="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" WSP.ipa --title "C.R.H iPhone $V" $EXTRA \
             --notes "Installeren via SideStore: My Apps, plus, kies WSP.ipa. De uitleg staat op de hoofdpagina."
