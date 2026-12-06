@@ -34,6 +34,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         Reminders.schedule()
         HomeworkReminders.schedule()
         Background.refreshAllowed()
+        // de app is open: de melding "nieuw cijfer" mag weg (andere meldingen blijven staan)
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["grades", "test-grades"])
     }
 
     /* naar de achtergrond: de inlog vasthouden (zoals Android de cookies bij onPause wegschrijft) */
