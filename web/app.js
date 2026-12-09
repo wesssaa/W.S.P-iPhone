@@ -485,7 +485,7 @@
       m.remove();
       onSave({ id: cur ? cur.id : Date.now().toString(36), text, at: at.getTime(), start: at.getTime(), rep, n });
     };
-    if (cur) $('[data-a=del]').onclick = () => { m.remove(); onSave(null); };
+    if (cur) $('[data-a=del]').onclick = () => confirmSheet('Reminder verwijderen?', `"${cur.text}" komt dan niet meer.`, 'Verwijderen', () => { m.remove(); onSave(null); });
     else $('[data-a=close]').onclick = () => m.remove();
     m.addEventListener('click', e => { if (e.target === m) m.remove(); });
     app.appendChild(m);
@@ -545,7 +545,7 @@
       toast(cur ? 'Aangepast' : 'Toegevoegd voor ' + niceDay(new Date(item.date)).toLowerCase());
       finish();
     };
-    if (cur) $('[data-a=del]').onclick = () => { const list = ownHwList().filter(x => x.id !== cur.id); ls.set('cp:ownHw', list); ownHwToNative(list, cur); toast('Verwijderd'); finish(); };
+    if (cur) $('[data-a=del]').onclick = () => confirmSheet('Huiswerk verwijderen?', 'Dit huiswerk dat je zelf hebt toegevoegd, is dan weg.', 'Verwijderen', () => { const list = ownHwList().filter(x => x.id !== cur.id); ls.set('cp:ownHw', list); ownHwToNative(list, cur); toast('Verwijderd'); finish(); });
     else $('[data-a=close]').onclick = () => m.remove();
     m.addEventListener('click', e => { if (e.target === m) m.remove(); });
     app.appendChild(m);
@@ -2204,12 +2204,12 @@
   .tour-ring { position: absolute; border-radius: 16px; box-shadow: 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); transition: left .28s cubic-bezier(.2, .8, .2, 1), top .28s cubic-bezier(.2, .8, .2, 1), width .28s cubic-bezier(.2, .8, .2, 1), opacity .16s ease; pointer-events: none; animation: tourpulse 1.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .tour-hole, .tour-ring { transition: none; } }
   @keyframes tourpulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent); } }
-  .tour-card { position: absolute; left: 12px; right: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px 16px; box-shadow: 0 18px 50px rgba(0,0,0,.4); display: grid; gap: 10px; opacity: 0; transform: translateY(8px); transition: opacity .16s ease, transform .2s cubic-bezier(.2, .8, .2, 1); }
+  .tour-card { position: absolute; left: 12px; right: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px 16px 12px; box-shadow: 0 18px 50px rgba(0,0,0,.4); display: grid; gap: 10px; opacity: 0; transform: translateY(8px); transition: opacity .16s ease, transform .2s cubic-bezier(.2, .8, .2, 1); }
   .tour-card .btn:active { transform: scale(.97); }
   .tour-card.in { opacity: 1; transform: none; }
   .tour-card .tip-h small { margin-left: auto; font: 600 11px var(--f-mono); color: var(--muted); }
   .tour-card p { margin: 0; color: var(--fg2, var(--fg)); font-size: 14.5px; line-height: 1.45; }
-  .tour-btns { display: flex; justify-content: flex-end; gap: 10px; }
+  .tour-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: -6px; } /* knop dichter op de tekst: meer ruimte voor het uitgelichte vak */
   .ptr { position: absolute; left: 50%; top: calc(86px + env(safe-area-inset-top, 0px)); z-index: 30; width: 38px; height: 38px; border-radius: 19px; background: var(--surface); box-shadow: 0 4px 16px rgba(0,0,0,.25), 0 0 0 1px var(--line); display: grid; place-items: center; color: var(--muted); transform: translate(-50%, -50px); opacity: 0; transition: transform .3s ease, opacity .3s; pointer-events: none; }
   .ptr svg { width: 20px; height: 20px; }
   .ptr.ready, .ptr.spin { color: var(--accent-text); }
@@ -5123,7 +5123,7 @@
     swRings(p);
   }
   /* ---------- voorwaarden: bij de eerste start akkoord geven ---------- */
-  const TERMS_VERSION = 6; /* 2: foutmeldingen gaan automatisch naar de developer; 3: updates via GitHub, controle op de achtergrond, bewaren per account; 4: nieuwe naam W.S.P, inlogpagina zonder schoollogo, iPhone; 5: nieuwe naam C.R.H, update-download via Android die de app na de update weer weghaalt; 6: ook op Android foutmeldingen automatisch via ntfy.sh, en de inlogpagina zonder schoollogo */
+  const TERMS_VERSION = 7; /* 7: bij Zermelo met je schoolaccount kiest de app zelf WebApp en Ingelogd blijven; 2: foutmeldingen gaan automatisch naar de developer; 3: updates via GitHub, controle op de achtergrond, bewaren per account; 4: nieuwe naam W.S.P, inlogpagina zonder schoollogo, iPhone; 5: nieuwe naam C.R.H, update-download via Android die de app na de update weer weghaalt; 6: ook op Android foutmeldingen automatisch via ntfy.sh, en de inlogpagina zonder schoollogo */
   function showTerms(viewOnly) {
     const el = document.createElement('div');
     el.className = 'terms';
@@ -5132,7 +5132,7 @@
       <ul>
         <li><b>Onofficiële app.</b> C.R.H is een persoonlijke app van een leerling. Hij is niet gemaakt door of namens je school of Zermelo, en zij zijn er niet verantwoordelijk voor.</li>
         <li><b>Namen en logo's.</b> De naam van je school en de naam en het logo van Zermelo zijn van hun eigenaren. Ze staan in de app alleen om te laten zien waar de gegevens vandaan komen. Als de school of Zermelo dat niet wil, worden ze weggehaald.</li>
-        <li><b>Inloggen</b> gaat via de gewone inlog van school (Microsoft) en Zermelo. De app ziet en bewaart je wachtwoord niet. Om je ingelogd te houden bewaart hij alleen de inlogcookies van het portaal (tot 30 dagen, bij elk gebruik verlengd) en de Zermelo-sleutel, in de afgeschermde opslag van de app op je telefoon. Andere apps kunnen daar niet bij. Uitloggen wist ze. Op de inlogpagina verbergt de app alleen het logo van school en zet hij een algemene voorbeeldtekst in het e-mailveld; wat je typt, leest hij niet.</li>
+        <li><b>Inloggen</b> gaat via de gewone inlog van school (Microsoft) en Zermelo. De app ziet en bewaart je wachtwoord niet. Om je ingelogd te houden bewaart hij alleen de inlogcookies van het portaal (tot 30 dagen, bij elk gebruik verlengd) en de Zermelo-sleutel, in de afgeschermde opslag van de app op je telefoon. Andere apps kunnen daar niet bij. Uitloggen wist ze. Op de inlogpagina verbergt de app alleen het logo van school en zet hij een algemene voorbeeldtekst in het e-mailveld; wat je typt, leest hij niet. Koppel je Zermelo met je schoolaccount, dan kiest de app op de keuzepagina van Zermelo zelf voor WebApp en Ingelogd blijven, zodat je niet steeds opnieuw hoeft in te loggen.</li>
         ${IOS ? `<li><b>Installeren op iPhone</b> gaat met SideStore en je eigen Apple ID. Met een gratis Apple ID werkt de app 7 dagen per keer; SideStore vernieuwt hem (zie Meer → Automatisch vernieuwen). C.R.H staat niet in de App Store en is niet door Apple gecontroleerd.</li>` : ''}
         <li><b>Je gegevens</b> (cijfers, rooster, huiswerk, absentie, je reminders en huiswerk dat je zelf toevoegt) worden alleen op deze telefoon bewaard en nergens anders heen gestuurd.</li>
         <li><b>Rooster van iemand anders.</b> Staat je school het in Zermelo toe, dan kun je het rooster van een medeleerling of docent bekijken, en zoeken op klas, docentcode of leerlingnummer, net als bij Alle roosters in Zermelo, en het naast je eigen rooster leggen om te vergelijken. De app laat alleen zien wat Zermelo jou ook laat zien, en bewaart het niet. Gebruik het netjes.</li>
@@ -5383,16 +5383,26 @@
       const fading = card.classList.contains('in');
       card.classList.remove('in');
       const other = S.tab !== tab;
-      if (other) go(tab, false, true); /* zonder schuiven, anders meet het vak een scherm dat nog onderweg is */
+      if (other) {
+        go(tab, false, true); /* zonder schuiven, anders meet het vak een scherm dat nog onderweg is */
+        /* wel zichtbaar wisselen: het nieuwe scherm komt zacht op (alleen doorzichtigheid, dan klopt het meten) en de rand
+           van het vak trekt even samen */
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          try { main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' }); } catch (e) {}
+          try { hole.animate([{ outlineOffset: '14px', outlineColor: 'transparent' }, { outlineOffset: '2px' }], { duration: 340, easing: 'cubic-bezier(.2, .8, .2, 1)' }); } catch (e) {}
+        }
+      }
       let el = null;
       for (let t = 0; t < 100 && !ended && my === stepN && !(el = find()); t++) await wait(50); /* even wachten tot het geladen is (hooguit 5 s) */
       if (ended || my !== stepN) return;
       const tabBtn = sh.querySelector(`nav.tabs [data-tab="${tab}"]`);
       /* één stuk of meerdere stukken onder elkaar (dan het hele gebied eromheen uitlichten). Tijdens rustig scrollen
          rekenen we met de plek waar het stuk straks staat, zodat het vak meteen naar zijn eindplek gaat */
-      const els = el ? [].concat(el) : [];
+      let els = el ? [].concat(el) : [];
       let moving = false, target = main.scrollTop;
-      const area = () => { const dy = moving ? target - main.scrollTop : 0; return els.map(e => e.getBoundingClientRect()).reduce((u, b) => ({ left: Math.min(u.left, b.left), top: Math.min(u.top, b.top - dy), right: Math.max(u.right, b.right), bottom: Math.max(u.bottom, b.bottom - dy) }), { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }); };
+      /* het scherm is intussen opnieuw getekend (bijv. absentie of cijfers net binnen): de nieuwe stukken opzoeken */
+      const fresh = () => { if (els.length && els.some(e => !e.isConnected)) { const f = find(); if (f) els = [].concat(f); } };
+      const area = () => { fresh(); const dy = moving ? target - main.scrollTop : 0; return els.map(e => e.getBoundingClientRect()).reduce((u, b) => ({ left: Math.min(u.left, b.left), top: Math.min(u.top, b.top - dy), right: Math.max(u.right, b.right), bottom: Math.max(u.bottom, b.bottom - dy) }), { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }); };
       const [title, text] = TIPS[k];
       const html = `<div class="wsteps" aria-label="Stap ${i + 1} van ${TOUR.length}">${TOUR.map((_, n) => `<i class="${n < i ? 'done' : n === i ? 'on' : ''}"></i>`).join('')}</div>
         <div class="tip-h"><span class="tip-i">${i + 1}</span><b>${esc(title)}</b></div><p>${text}</p>
@@ -5423,7 +5433,7 @@
         const A = app.getBoundingClientRect(), M = main.getBoundingClientRect();
         const u = els.length ? area() : M, r = { left: u.left, top: u.top, bottom: u.bottom, width: u.right - u.left };
         const cardTop = navTop() - 12 - cardH;
-        const top = Math.max(r.top, M.top + 4) - 6, bottom = Math.min(r.bottom, M.bottom - 4, cardTop - 16) + 6;
+        const top = Math.max(r.top, M.top + 4) - 6, bottom = Math.min(r.bottom, M.bottom - 4, cardTop - 12) + 6;
         Object.assign(hole.style, { left: (r.left - A.left - 6) + 'px', top: (top - A.top) + 'px', width: (r.width + 12) + 'px', height: Math.max(40, bottom - top) + 'px' });
         /* ring om het tabblad, binnen de breedte van de app (ook met het kloppen erbij, 6px) */
         if (tabBtn) { const b = tabBtn.getBoundingClientRect(), l = Math.max(b.left, A.left + 8), rt = Math.min(b.right, A.right - 8); Object.assign(ring.style, { left: (l - A.left) + 'px', top: (b.top - A.top) + 'px', width: Math.max(0, rt - l) + 'px', height: b.height + 'px' }); }
@@ -5445,7 +5455,7 @@
         moving = false;
         /* staat het stuk niet waar het hoort (scrollen te vroeg gestopt, of het scrollen hapert even en gaat daarna
            door): er meteen heen. 'instant' stopt ook een rustig scrollen dat nog bezig is. Hooguit een paar keer */
-        if (els.length && fixes < 4) {
+        if (els.length && fixes < 8) {
           const M = main.getBoundingClientRect();
           const want = Math.max(0, Math.min(main.scrollHeight - main.clientHeight, main.scrollTop + area().top - M.top - 10));
           if (Math.abs(want - main.scrollTop) > 4) { fixes++; target = want; main.scrollTo({ top: want, behavior: 'instant' }); }
@@ -5460,7 +5470,18 @@
       main.addEventListener('scroll', onScroll, { passive: true });
       main.addEventListener('scrollend', settle);
       const timers = [250, 500, 800, 1200].map(t => setTimeout(() => { if (performance.now() - lastScroll > 200) settle(); }, t));
-      unScroll = () => { main.removeEventListener('scroll', onScroll); main.removeEventListener('scrollend', settle); clearTimeout(quiet); timers.forEach(clearTimeout); if (raf) cancelAnimationFrame(raf); raf = 0; };
+      /* verschuift de pagina zonder dat er gescrold wordt (iets laadt later en duwt het stuk omlaag, of het scherm wordt
+         opnieuw getekend): opnieuw plaatsen, en zo nodig er weer heen scrollen */
+      const relayout = () => { if (my !== stepN || ended || performance.now() - lastScroll < 200) return; clearTimeout(quiet); quiet = setTimeout(settle, 60); };
+      let ro = null, mo = null;
+      try {
+        ro = new ResizeObserver(relayout);
+        const watch = () => { ro.disconnect(); if (main.firstElementChild) ro.observe(main.firstElementChild); els.forEach(e => e.isConnected && ro.observe(e)); };
+        watch();
+        mo = new MutationObserver(() => { fresh(); watch(); relayout(); });
+        mo.observe(main, { childList: true });
+      } catch (e) {}
+      unScroll = () => { main.removeEventListener('scroll', onScroll); main.removeEventListener('scrollend', settle); clearTimeout(quiet); timers.forEach(clearTimeout); if (raf) cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
       /* de nieuwe tekst pas als het oude kaartje weg is (anders wisselt hij midden in het vervagen) */
       if (fading) await wait(Math.max(0, 150 - (performance.now() - t0)));
       if (ended || my !== stepN) return;
