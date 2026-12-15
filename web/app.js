@@ -329,7 +329,7 @@
   let hwRules = ls.get('cp:hwrules', { def: { m: 'once', d: 1, t: '18:00' }, vak: {}, item: {} });
   function saveRules() {
     ls.set('cp:hwrules', hwRules);
-    try { if (Native && Native.setHwRules) Native.setHwRules(JSON.stringify(Object.assign({}, hwRules, { done: Object.keys(done).filter(k => done[k]) }))); } catch (e) {}
+    try { if (Native && Native.setHwRules) Native.setHwRules(JSON.stringify(Object.assign({}, hwRules, { done: Object.keys(done).filter(k => done[k]), notDone: Object.keys(done).filter(k => done[k] === 0) }))); } catch (e) {}
   }
   const ruleFor = (id, vak) => (hwRules.item || {})[id] || (hwRules.vak || {})[String(vak).toLowerCase()] || hwRules.def;
   function ruleLabel(r) {
@@ -2324,7 +2324,7 @@
   .tour-btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: -6px; } /* knop dichter op de tekst: meer ruimte voor het uitgelichte vak */
   .ptr { position: absolute; left: 50%; top: calc(86px + env(safe-area-inset-top, 0px)); z-index: 30; width: 38px; height: 38px; border-radius: 19px; background: var(--surface); box-shadow: 0 4px 16px rgba(0,0,0,.25), 0 0 0 1px var(--line); display: grid; place-items: center; color: var(--muted); transform: translate(-50%, -50px); opacity: 0; transition: transform .3s ease, opacity .3s; pointer-events: none; }
   .ptr svg { width: 20px; height: 20px; }
-  .ptr.ready, .ptr.spin { color: var(--accent-text); }
+  .ptr.ready, .ptr.spin, .ptr.settle { color: var(--accent-text); }
   .ptr.spin svg { animation: ptrspin .8s linear infinite; }
   @keyframes ptrspin { to { transform: rotate(360deg); } }
   .updnotes { max-height: 170px; overflow-y: auto; background: var(--surface2); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.45; color: var(--fg2, var(--fg)); }
@@ -2381,6 +2381,14 @@
   /* titel bovenin bij een ander tabblad */
   .tswap { animation: tswap .34s cubic-bezier(.2, .8, .2, 1) both; }
   @keyframes tswap { from { opacity: 0; transform: translateY(10px); filter: blur(2px); } }
+  /* titel wisselen bij een ander tabblad: het nieuwe woord duwt het oude weg (geen vervagen), dezelfde kant op als het
+     scherm. De titel knipt af wat buiten de kop valt */
+  header h1 { position: relative; }
+  .tin, .tout { animation: .4s cubic-bezier(.4, 0, .2, 1) both; }
+  .tin { display: inline-block; animation-name: tin; }
+  .tout { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; animation-name: tout; }
+  @keyframes tin { from { transform: translateX(calc(var(--d) * var(--x, 120px))); } }
+  @keyframes tout { to { transform: translateX(calc(var(--d) * var(--x, 120px) * -1)); } }
   @media (prefers-reduced-motion: reduce) { .tswap { animation: none; } }
   @keyframes mgrow { from { transform: scale(.82); opacity: 0; } }
   /* dichtgaan: een stille kopie van het venster krimpt en vervaagt (zie Element.prototype.remove) */
@@ -2434,19 +2442,23 @@
   .ub-count { font: 600 11px var(--f-mono); color: var(--muted); letter-spacing: .14em; text-transform: uppercase; min-height: 14px; }
   .ub-pack { width: 170px; height: 240px; border: 2px solid var(--accent); border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
     background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent) 14%, transparent) 0 6px, transparent 6px 14px), var(--surface);
-    color: var(--accent-text); font: 800 15px var(--f-display); letter-spacing: 6px; box-shadow: 0 0 60px var(--accent); animation: charge .25s infinite; cursor: pointer; }
+    color: var(--accent-text); font: 800 15px var(--f-display); letter-spacing: 6px; box-shadow: 0 0 60px var(--accent); animation: charge 1.6s ease-in-out infinite; cursor: pointer; }
   .ub-pack .vk-chip { transform: scale(1.6); }
+  /* openen: het pakje draait een kwartslag weg, de cijferkaart draait verder het beeld in (met een klein naveertje) */
+  .ov.ub { perspective: 900px; }
+  .ub-pack.flipout { animation: ubflipout .26s cubic-bezier(.5, 0, .9, .5) forwards; }
+  @keyframes ubflipout { from { transform: rotateY(0); } to { transform: rotateY(90deg); } }
+  .ub-card.flipin { animation: ubflipin .5s cubic-bezier(.2, .8, .3, 1.15) backwards; }
+  @keyframes ubflipin { from { transform: rotateY(-90deg); } }
   /* geen rand en geen gloed tijdens het rollen: die komen pas als het cijfer stilstaat (zie final). Het cijfer zelf gloeit niet */
   .ub-card { position: relative; z-index: 1; width: min(84vw, 320px); border: 2px solid transparent; border-radius: 22px; background: var(--surface); padding: 22px; text-align: center; --ug: var(--uc); --ugs: 60px; }
   .app.light .ub-card { --ug: color-mix(in srgb, var(--uc) 45%, transparent); --ugs: 44px; }
-  /* cijfer staat stil: gloed komt op als de rand halverwege is, kaart veert mee met de stempel */
-  .ub-card.won { animation: ubpunch .5s .3s cubic-bezier(.3, 1.6, .5, 1); }
+  /* cijfer staat stil: gloed komt op als de rand halverwege is */
   /* de gloed ligt klaar op een laagje erachter en komt op door alleen de doorzichtigheid te veranderen (geen schaduw
      die elk beeldje opnieuw getekend moet worden: dat haperde) */
   .ub-card::after { content: ''; position: absolute; inset: -2px; border-radius: 22px; box-shadow: 0 0 var(--ugs) var(--ug); opacity: 0; pointer-events: none; z-index: -1; }
   .ub-card.won::after { animation: ubglowin .9s .35s ease-out forwards; }
   @keyframes ubglowin { to { opacity: 1; } }
-  @keyframes ubpunch { 30% { transform: scale(1.06); } }
   /* de rand tekent zich vanaf het midden bovenaan naar beide kanten om en sluit onderaan */
   .ub-edge { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); pointer-events: none; z-index: 2; overflow: visible; }
   .ub-edge path { fill: none; stroke: var(--uc); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: ubdraw .75s cubic-bezier(.5, 0, .3, 1) forwards; }
@@ -2465,9 +2477,7 @@
   .ub-shine { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; pointer-events: none; z-index: 3; }
   .ub-shine::before { content: ''; position: absolute; top: -20%; bottom: -20%; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5), transparent); transform: skewX(-18deg); animation: ubsweep 1s .65s ease-in-out both; }
   @keyframes ubsweep { to { left: 130%; } }
-  /* stofwolkje bij de stempel en ringen (schokgolf) vanuit het cijfer; wachten tot de stempel neerkomt */
-  .ub-dust { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: currentColor; pointer-events: none; z-index: 4; animation: ubdust .6s .3s ease-out both; }
-  @keyframes ubdust { 0% { opacity: 0; } 1% { opacity: 1; transform: none; } 100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+  /* ringen (schokgolf) vanuit het midden van de kaart */
   .ub-ring { position: absolute; z-index: 0; width: 600px; height: 600px; margin: -300px 0 0 -300px; border-radius: 50%; border: 2px solid currentColor; pointer-events: none; will-change: transform, opacity; animation: ubring 1s cubic-bezier(.1, .7, .3, 1) both; }
   /* groot getekend en klein begonnen (scherp, en alleen schalen en doorzichtigheid: geen hapering) */
   @keyframes ubring { 0% { transform: scale(.06); opacity: 0; } 1% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
@@ -2475,38 +2485,45 @@
   @keyframes ubltr { from { transform: translateY(-26px) scale(.4); opacity: 0; } }
   .ub-lblin { animation: ubin .25s .3s backwards; }
   .ub-card h2 { display: flex; align-items: center; justify-content: center; gap: 10px; text-transform: uppercase; font-size: 20px; animation: pop .4s both; }
+  .ub-vak { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ub-oms { font-size: 13px; color: var(--muted); margin-top: 4px; }
   .ub-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 4px; min-height: 28px; }
-  .ub-pill { border: 1px solid var(--accent); color: var(--accent-text); border-radius: 20px; padding: 3px 12px; font: 700 12px var(--f-mono); animation: pillup .8s cubic-bezier(.2, .8, .2, 1) both; }
+  .ub-pill { display: inline-flex; align-items: center; justify-content: center; height: 26px; box-sizing: border-box; border: 1px solid var(--accent); color: var(--accent-text); border-radius: 20px; padding: 0 12px; font: 700 12px/1 var(--f-mono); animation: pillup .8s cubic-bezier(.2, .8, .2, 1) both; }
   /* weging, type en datum komen rustig van onder omhoog (langzamer dan de rest, zodat je ze kunt lezen) */
   @keyframes pillup { from { transform: translateY(18px) scale(.9); opacity: 0; } 40% { opacity: 1; } }
   .ub-n { font: 800 88px/1.1 var(--f-display); color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
-  /* het cijfer slaat neer als een stempel (bij elk cijfer) */
-  /* geen vervaging en niet verder vergroot dan 1,5x (meer werd een uitgerekt, wazig plaatje); na afloop wordt het
-     cijfer weer gewoon scherp getekend (geen 'both': dat hield het uitgerekte plaatje vast) */
-  .ub-n.stamp { animation: ubstamp .42s cubic-bezier(.5, 0, .6, 1.4); }
-  @keyframes ubstamp { 0% { transform: scale(1); } 35% { transform: scale(1.5) rotate(-6deg) translateY(-8px); } 75% { transform: scale(.94) rotate(1deg); } 100% { transform: none; } }
+
   .reel { overflow: hidden; width: 100%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
   .reel-strip { display: flex; width: max-content; will-change: transform; position: relative; }
   .reel-strip span { flex-shrink: 0; text-align: center; color: var(--fg2); padding: 0 18px; }
+  .reel-strip .reel-q { color: var(--muted); }
   .ub-lbl { min-height: 24px; font: 700 14px var(--f-mono); letter-spacing: .14em; }
   .ub-next { min-width: 160px; }
+  /* SO-blok onder de kaart: schuift rustig open als alles uitgespeeld is */
+  .ub-blok { width: min(84vw, 320px); box-sizing: border-box; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 10px 14px; text-align: center; }
+  .ub-next.show { animation: ubblokin .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  @keyframes ubblokin { from { opacity: 0; transform: translateY(10px); } }
+  .ub-blok-h { font: 600 12px var(--f-body); color: var(--muted); margin-bottom: 8px; }
+  .ub-blok-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .ub-bcs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .ub-bc { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 28px; box-sizing: border-box; padding: 0 8px; border-radius: 9px; background: var(--surface2); font: 700 14px/1 var(--f-display); }
+  .ub-bc.me { box-shadow: inset 0 0 0 1.5px var(--uc, var(--accent)); color: var(--uc, var(--accent-text)); }
+  .ub-barr { color: var(--muted); font-weight: 700; }
+  .ub-blok-row b { font: 800 22px/1 var(--f-display); }
   /* de knop houdt vanaf het begin zijn plek vrij: zo schuift de kaart niet omhoog als hij verschijnt (dan kwamen de
-     ringen en het stof een stukje onder het cijfer vandaan) */
+     ringen een stukje onder het cijfer vandaan) */
   .ov .ub-next[hidden] { display: block; visibility: hidden; }
   .flash { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: flash .6s ease-out forwards; z-index: 51; }
   @keyframes flash { from { opacity: .95; } to { opacity: 0; } }
   .sp { position: absolute; bottom: -6px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: rise 1.5s linear infinite; }
-  .app.shaking { animation: shakeit .12s infinite; }
-  @keyframes charge { 25% { transform: rotate(-2deg) scale(1.02); } 75% { transform: rotate(3deg) scale(1.04); } }
-  @keyframes shakeit { 20% { transform: translate(-8px, 5px); } 40% { transform: translate(7px, -6px); } 60% { transform: translate(-5px, -3px); } 80% { transform: translate(5px, 6px); } }
+  /* het pakje trilt niet meer, maar 'ademt' rustig (groter en kleiner) tot je het opent */
+  @keyframes charge { 50% { transform: scale(1.04); } }
   @keyframes rise { to { transform: translateY(-110vh); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
-    /* "minder beweging" aan op de telefoon: geen schudden, flits over het hele scherm, stempel, ringen of glans;
+    /* "minder beweging" aan op de telefoon: geen omdraaien van het pakje, ringen of glans;
        het cijfer, de rand en de gloed staan er meteen */
-    .ub-pack, .app.shaking, .sp, .lock i, .flash, .ub-n.stamp, .ub-ltr, .ub-lblin, .ub-holo, .ub-holo::before { animation: none; }
-    .flash, .ub-dust, .ub-ring, .ub-shine { display: none; }
-    .ub-card.won { animation: none; }
+    .ub-pack, .ub-card.flipin, .sp, .lock i, .flash, .ub-ltr, .ub-lblin, .ub-holo, .ub-holo::before, .ub-next.show { animation: none; }
+    .flash, .ub-ring, .ub-shine { display: none; }
     .ub-card.won::after { animation: none; opacity: 1; }
     .ub-edge path { animation: none; stroke-dashoffset: 0; }
     .ub-card.top .ub-edge { animation: none; opacity: 0; }
@@ -2853,18 +2870,44 @@
   }
   sh.querySelector('nav.tabs').addEventListener('click', e => {
     const b = e.target.closest('[data-tab]');
-    if (b) go(b.dataset.tab);
+    if (!b) return;
+    /* nog een keer op het tabblad waar je al bent: niet de hele pagina opnieuw opbouwen (dat flitste, bijv. bij
+       Huiswerk), alleen rustig terug naar boven. Bij Cijfers in een andere periode wel terug naar de huidige */
+    /* (staat er een foutmelding, iets dat nog laadt of een week die niet opgehaald is: dan wel opnieuw proberen) */
+    if (b.dataset.tab === S.tab && !(S.tab === 'cijfers' && S.ovPeriod && S.ovPeriod !== S.ovCur) && !main.querySelector('.err, .skel, [data-nfretry], [data-wkgo]')) {
+      main.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      return;
+    }
+    go(b.dataset.tab);
   });
   refreshBtn.addEventListener('click', () => refreshCurrent(true));
 
   const MONTH_FULL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
   function setHeader(t) {
-    /* andere titel (ander tabblad): de nieuwe schuift rustig omhoog in beeld in plaats van in één keer te verspringen */
+    /* andere titel (ander tabblad): het oude woord schuift weg en het nieuwe komt binnen, dezelfde kant op als het
+       scherm (tabblad rechts ervan: van rechts naar links). Zonder richting schuift het nieuwe rustig omhoog in beeld */
     if (title.dataset.t !== t) {
-      const had = title.dataset.t != null;
+      const had = title.dataset.t != null, old = title.dataset.t, dir = performance.now() - (S.titleDirAt || 0) < 600 ? S.titleDir || 0 : 0;
+      S.titleDir = 0;
       title.dataset.t = t;
-      title.innerHTML = t;
-      if (had) { title.classList.remove('tswap'); void title.offsetWidth; title.classList.add('tswap'); }
+      clearTimeout(title._tw);
+      title.classList.remove('tswap');
+      title.style.webkitMaskImage = title.style.maskImage = '';
+      if (had && dir && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        title.innerHTML = `<span class="tin" style="--d:${dir}">${t}</span><span class="tout" aria-hidden="true" style="--d:${dir}">${old}</span>`;
+        /* het nieuwe woord duwt het oude weg: allebei precies even ver en even snel, met een vaste ruimte ertussen */
+        const [a, b] = title.children, mw = Math.max(a.offsetWidth, b.offsetWidth), x = mw + 16 + 'px';
+        a.style.setProperty('--x', x); b.style.setProperty('--x', x);
+        /* rechts van het woord loopt het zacht uit: wat daar naar buiten (of binnen) schuift, vervaagt op die plek */
+        title.style.webkitMaskImage = title.style.maskImage = `linear-gradient(90deg, #000 ${mw}px, transparent ${mw + 26}px)`;
+        /* opruimen als de beweging echt klaar is (een zwaar scherm kan de start een beeldje uitstellen); met een vangnet */
+        const done = () => { clearTimeout(title._tw); if (title.dataset.t === t && a.isConnected) { title.innerHTML = t; title.style.webkitMaskImage = title.style.maskImage = ''; } };
+        a.addEventListener('animationend', done, { once: true });
+        title._tw = setTimeout(done, 1500);
+      } else {
+        title.innerHTML = t;
+        if (had) { void title.offsetWidth; title.classList.add('tswap'); }
+      }
     }
     const d = now();
     /* welkom met je voornaam (uit het portaal), anders alleen de datum */
@@ -2975,6 +3018,9 @@
       ghost.appendChild(old);
       app.appendChild(ghost);
     }
+    /* de titel bovenaan schuift dezelfde kant op als het scherm (ook bij vegen) */
+    S.titleDir = S.tab !== tab && from >= 0 && to >= 0 ? (to > from ? 1 : -1) : 0;
+    S.titleDirAt = performance.now(); /* alleen voor de titel van dit wisselen, niet voor een latere andere titel */
     S.tab = tab;
     main.scrollTop = 0;
     if (still) { const p = sh.querySelector('nav.tabs .tabpill'); if (p) p.classList.add('instant'); } /* het bolletje springt meteen mee */
@@ -3008,7 +3054,40 @@
   function spinning(on) {
     spinN = Math.max(0, spinN + (on ? 1 : -1));
     if (!spinN) S.userRefresh = false;
-    refreshBtn.classList.toggle('spin', spinN > 0 && !!S.userRefresh);
+    const want = spinN > 0 && !!S.userRefresh;
+    if (want) spinStart(refreshBtn);
+    else spinStop(refreshBtn);
+  }
+  function spinStart(el) {
+    if (!el || el.classList.contains('spin')) return;
+    clearTimeout(el._spinT);
+    const svg = el.querySelector('svg');
+    if (svg) svg.style.transition = svg.style.transform = '';
+    el.classList.remove('settle');
+    el.classList.add('spin');
+  }
+  /* klaar met draaien: niet ineens terug naar recht, maar de draai rustig afmaken en uitlopen tot hij weer recht staat */
+  function spinStop(el) {
+    const svg = el && el.querySelector('svg');
+    if (!el || !el.classList.contains('spin')) return 0;
+    if (!svg || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.remove('spin'); return 0; }
+    const m = new DOMMatrix(getComputedStyle(svg).transform);
+    let a = Math.atan2(m.b, m.a) * 180 / Math.PI;
+    if (a < 0) a += 360;
+    /* (bijna) niet gedraaid, bijv. er viel niets op te halen: gewoon stoppen, geen nep-draai */
+    if (a < 3) { el.classList.remove('spin'); return 0; }
+    el.classList.remove('spin');
+    el.classList.add('settle');
+    svg.style.transition = 'none';
+    svg.style.transform = `rotate(${a.toFixed(1)}deg)`;
+    void svg.getBoundingClientRect();
+    /* bijna rond: nog een hele draai erbij, anders staat hij te abrupt stil */
+    const to = a > 250 ? 720 : 360, ms = Math.round(Math.min(1300, Math.max(450, (to - a) * 2.6)));
+    svg.style.transition = `transform ${ms}ms cubic-bezier(.3, .7, .35, 1)`;
+    svg.style.transform = `rotate(${to}deg)`;
+    clearTimeout(el._spinT);
+    el._spinT = setTimeout(() => { el.classList.remove('settle'); if (!el.classList.contains('spin')) svg.style.transition = svg.style.transform = ''; }, ms + 40);
+    return ms + 40;
   }
 
   /* Ben je echt uitgelogd bij school? Eén keer los navragen bij het portaal. Een enkele mislukte aanvraag (bijv. net
@@ -3243,7 +3322,7 @@
     const html = (out
       ? emptyHtml(kind, 'Deze week is nog niet opgehaald', 'Je bent uitgelogd bij school, dus nieuwe dingen ophalen lukt nu niet. Log opnieuw in om deze week te zien.')
       : emptyHtml(kind, 'Deze week is nog niet opgehaald', 'Ophalen lukte net niet. Probeer het zo opnieuw.') + '<button class="btn ghost" data-nfretry style="display:block;margin:0 auto 8px">Opnieuw proberen</button>')
-      + (k ? `<button class="linkbtn" data-wkgo="${k}" style="text-align:center;border-bottom:0">Laatst opgehaald: week ${isoWeek(new Date(k))} ›</button>` : '');
+      + (k ? `<button class="linkbtn" data-wkgo="${k}" style="text-align:center;border-bottom:0">Dichtstbijzijnde opgehaalde week: week ${isoWeek(new Date(k))} ›</button>` : '');
     const bind = () => {
       main.querySelectorAll('[data-wkgo]').forEach(b => { b.onclick = () => go(new Date(+b.dataset.wkgo)); });
       const r = main.querySelector('[data-nfretry]');
@@ -3254,7 +3333,12 @@
       checkOut().then(o => {
         if (!same()) return;
         if (o) { S.schoolOut = true; if (S.loginAsked) redo(); else promptLogin(); } /* promptLogin tekent zelf opnieuw */
-        else if (Date.now() - (S.nfRetryAt || 0) > 60000) { S.nfRetryAt = Date.now(); redo(); }
+        else {
+          const wait = 60000 - (Date.now() - (S.nfRetryAt || 0));
+          const again = () => { S.nfRetryAt = Date.now(); redo(); };
+          if (wait <= 0) again();
+          else setTimeout(() => { if (same() && main.querySelector('[data-nfretry]') && Date.now() - (S.nfRetryAt || 0) >= 60000) again(); }, wait + 50);
+        }
       });
     };
     return { html, bind };
@@ -3383,7 +3467,8 @@
   const pass = g => score(g) >= 5.5;
   const gradeClass = g => g.num == null && LETTERS[String(g.val).toUpperCase()] == null ? 'neutral' : pass(g) ? 'good' : 'bad';
   /* letters tellen mee zoals hun waarde (ZG = 9, G = 8), dus een ZG krijgt ook het feest van een 9 */
-  const unboxTier = g => { const v = score(g); return v == null || isNaN(v) ? 'pass' : v >= 8.5 ? 'gold' : v >= 7.5 ? 'goed' : v < 5.5 ? 'fail' : 'pass'; };
+  /* een cijfer zonder voldoende/onvoldoende (bijv. AV of -): neutraal, zoals in de lijst */
+  const unboxTier = g => { const v = score(g); return v == null || isNaN(v) ? 'neutral' : v >= 8.5 ? 'gold' : v >= 7.5 ? 'goed' : v < 5.5 ? 'fail' : 'pass'; };
 
   const statsHTML = g => `<div class="rv-stats"><div><b>${esc(g.weging || '–')}x</b><span>Weging</span></div><div><b>${esc(soortKort(g))}</b><span>Type</span></div><div><b>${esc(shortDate(g.datum))}</b><span>Datum</span></div></div>`;
   function showModal(g) {
@@ -3459,8 +3544,8 @@
   }
   const SND = {
     woosh() { const c = audio(); if (c) noise(c, .5, .25, 600, 5000); },
-    build() { const c = audio(); if (!c) return () => {}; const o = note(c, { type: 'sawtooth', f: 80, f2: 600, dur: 5, vol: .05 }); return () => { try { o.stop(); } catch (e) {} }; },
-    boom() { const c = audio(); if (!c) return; noise(c, 1.2, .6, 3000, 60); note(c, { type: 'sine', f: 90, f2: 30, dur: .8, vol: .5 }); },
+    /* het pakje gaat open: een kort, zacht plopje (geen zware knal meer) */
+    pop() { const c = audio(); if (!c) return; note(c, { type: 'sine', f: 240, f2: 400, dur: .18, vol: .1 }); },
     /* tikje (bij het draaien en de bolletjes): een zachte, ronde druppel */
     tick() { const c = audio(); if (c) note(c, { type: 'sine', f: 900, f2: 420, dur: .05, vol: .09 }); },
     /* vrolijk loopje omhoog */
@@ -3491,14 +3576,13 @@
       const tier = unboxTier(g);
       const PILLS = [[g.weging ? g.weging + '× weging' : 'telt niet mee'], [soortKort(g)], [shortDate(g.datum)]];
       const ov = document.createElement('div');
-      ov.className = 'ov';
+      ov.className = 'ov ub';
       let sparks = '';
       for (let i = 0; i < 16; i++) sparks += `<i class="sp" style="left:${i * 37 % 100}%;animation-delay:${(i % 10) * .2}s"></i>`;
       ov.innerHTML = sparks + `<div class="ub-count">${esc(opts.label || '')}</div><div class="ub-pack"><b>${emoji(g.afk)}</b><span>CIJFER</span></div>
         <div class="tap">Tik om te openen</div>${opts.onSkip ? '<button class="skip">Alles overslaan »</button>' : ''}`;
       app.appendChild(ov);
       SND.woosh();
-      const stopBuild = SND.build();
       let stage = 0;
       const timers = [];
       const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -3507,22 +3591,50 @@
       ov.addEventListener('click', e => {
         if (e.target.closest('.skip')) return;
         if (stage === 0) open();
-        else if (stage === 1) finishNow();
-        else if (stage === 2) next();
+        /* net open: tikken doet even niets (anders sprong een tweede tik op het pakje meteen naar het eind) */
+        else if (stage === 1 && performance.now() - revealAt > 1500) finishNow();
+        else if (stage === 2) { if (ov._rest) ov._rest(); else next(); }
       });
       const sk = ov.querySelector('.skip');
-      if (sk) sk.onclick = e => { e.stopPropagation(); stopBuild(); timers.forEach(clearTimeout); ov.remove(); opts.onSkip(); resolve('skip'); };
-      function shake(ms) { app.classList.add('shaking'); setTimeout(() => app.classList.remove('shaking'), ms); }
+      if (sk) sk.onclick = e => { e.stopPropagation(); timers.forEach(clearTimeout); ov.remove(); opts.onSkip(); resolve('skip'); };
       function open() {
         if (stage) return;
-        stage = 1;
+        /* het pakje draait om als een kaart; de achterkant is je cijferkaart. Tijdens het omdraaien (stage 0,5) doet
+           tikken niets */
+        stage = 0.5;
         timers.forEach(clearTimeout);
-        stopBuild();
-        SND.boom();
-        shake(500);
-        buzz(250);
-        ov.innerHTML = `<div class="ub-card"><h2>${emoji(g.afk)} ${esc(g.vak)}</h2><div class="ub-oms">${esc(g.oms)}</div>
+        SND.pop();
+        const pk = ov.querySelector('.ub-pack');
+        if (!pk || matchMedia('(prefers-reduced-motion: reduce)').matches) return reveal();
+        pk.classList.add('flipout');
+        later(reveal, 260);
+      }
+      let revealAt = 0;
+      /* cijfer uit een SO-blok: onder de kaart het blokcijfer met de andere cijfers uit dat blok. Staat er nog een
+         ander nieuw SO van dat blok dicht, dan blijven dat cijfer en het blokcijfer een ? (anders verraad je ze).
+         Pas aan het eind: dan schuift het rustig open onder de kaart */
+      function blokBox() {
+        const b = g.blok;
+        /* alleen bij een cijfer van dit jaar (een oud jaar opnieuw afspelen: de andere SO's staan niet in allGrades) */
+        if (!b || !allGrades().some(x => x.id === g.id)) return '';
+        const deel = allGrades().filter(x => x.blok && x.blok.key === b.key);
+        const dicht = x => x.id !== g.id && store.init && isNew(x);
+        const hide = deel.some(dicht);
+        const chips = deel.map(x => `<span class="ub-bc${x.id === g.id ? ' me' : ''}">${dicht(x) ? '?' : esc(dec(x.val))}</span>`).join('');
+        return `<div class="ub-blok" aria-hidden="true"><div class="ub-blok-h">${esc(b.oms)} · telt ${esc(b.w)}× mee</div>
+          <div class="ub-blok-row"><span class="ub-bcs">${chips}</span><span class="ub-barr">→</span><b>${hide ? '?' : esc(dec(b.val))}</b></div></div>`;
+      }
+      function reveal() {
+        if (stage !== 0.5) return;
+        /* overlay intussen weg (bijv. opnieuw getekend): de wachtende code niet laten hangen */
+        if (!ov.isConnected) { stage = 3; resolve('done'); return; }
+        stage = 1;
+        revealAt = performance.now();
+        ov.innerHTML = `<div class="ub-card flipin"><h2>${emoji(g.afk)}<span class="ub-vak">${esc(g.vak)}</span></h2><div class="ub-oms">${esc(g.oms)}</div>
           <div class="ub-pills"></div><div class="ub-n">?</div><div class="ub-lbl"></div></div><button class="btn ub-next" hidden>Verder</button><div class="tap ub-hint">Tik om door te gaan</div>`;
+        /* vaknaam op één regel naast het vakje (lange namen zoals Beeldende vormgeving worden iets kleiner) */
+        const vk = ov.querySelector('.ub-vak');
+        for (let f = 20; vk.scrollWidth > vk.clientWidth + 1 && f > 13; ) vk.style.fontSize = (f -= .5) + 'px';
         const pills = ov.querySelector('.ub-pills');
         PILLS.forEach(([t], k) => later(() => {
           pills.insertAdjacentHTML('beforeend', `<span class="ub-pill">${esc(t)}</span>`);
@@ -3539,7 +3651,7 @@
         const N = Math.round(R(36, 52));
         /* een letter-cijfer (V, O, G…) rolt tussen letters, een getal tussen getallen; nooit twee keer hetzelfde naast elkaar */
         const LET = Object.keys(LETTERS), isLet = g.num == null && LETTERS[String(g.val).toUpperCase()] != null;
-        const real = dec(g.val);
+        const real = isLet ? String(g.val).toUpperCase() : dec(g.val);
         let prev = null;
         const rnd = (not = prev) => {
           let v;
@@ -3551,13 +3663,16 @@
         const vals = [rnd(real), real];
         prev = real;
         for (let i = 2; i < N; i++) vals.push(rnd());
-        /* elk cijfer zo breed als het is, met vaste ruimte ertussen (dichter bij elkaar, maar duidelijk los) */
-        n.innerHTML = `<div class="reel"><div class="reel-strip">${vals.map(v => `<span>${esc(v)}</span>`).join('')}</div></div>`;
+        /* elk cijfer zo breed als het is, met vaste ruimte ertussen (dichter bij elkaar, maar duidelijk los). Helemaal
+           rechts het vraagteken dat er al stond: de cijfers komen van links binnen en duwen het weg (niet opeens) */
+        n.innerHTML = `<div class="reel"><div class="reel-strip">${vals.map(v => `<span>${esc(v)}</span>`).join('')}<span class="reel-q">?</span></div></div>`;
         const reel = n.firstElementChild, strip = reel.firstElementChild, spans = [...strip.children];
         /* positie van de strook waarbij cijfer k precies in het midden staat */
         const at = k => reel.clientWidth / 2 - (spans[k].offsetLeft + spans[k].offsetWidth / 2);
+        /* lege ruimte voor het vraagteken: bij de start staat links nog niets, de cijfers komen van de linkerrand */
+        spans[N].style.marginLeft = Math.max(0, reel.clientWidth / 2 - spans[N].offsetWidth / 2) + 'px';
         const go = (x, ms, ease) => { strip.style.transition = ms ? `transform ${ms}ms ${ease}` : 'none'; strip.style.transform = `translateX(${x}px)`; return ms; };
-        go(at(N - 1), 0);
+        go(at(N), 0);
         void strip.offsetWidth;
         /* elke keer anders, zodat je nooit weet wanneer hij stopt:
            - gewoon uitlopen (soms lang, soms kort)
@@ -3569,28 +3684,39 @@
         /* volgende stap na het einde van de beweging; met een vangnet als transitionend nooit komt (WebView gepauzeerd, beweging afgebroken) */
         const end = (fn, ms) => {
           let gone = false;
-          const h = e => { if (e.target === strip) run(); };
+          const h = e => { if (e.target === strip && e.propertyName === 'transform' && !strip._phaseA) run(); };
           const run = () => { if (gone) return; gone = true; strip.removeEventListener('transitionend', h); if (stage === 1) fn(); };
           strip.addEventListener('transitionend', h);
           later(run, ms + 400);
         };
         const step1 = at(0) - at(1); /* één cijfer verder (de strook schuift naar rechts) */
+        /* niet meteen op volle snelheid: eerst ~0,9 s optrekken, dan met precies die snelheid verder in de uitloop.
+           tail = de tweede helft van de uitloop-curve (hoe lang en zacht hij uitloopt) */
+        const spin = (x, ms, tail) => {
+          const x0 = at(N), D = x - x0, A = 900;
+          const dA = 3 * D * A / (2 * ms + 3 * A); /* eindsnelheid optrekken (2·dA/A) = beginsnelheid uitloop (3·rest/ms) */
+          /* transitionend van het optrekken telt niet; pas na het starten van de uitloop (een beeldje later) mag hij meetellen */
+          strip._phaseA = true;
+          go(x0 + dA, A, 'cubic-bezier(.33, 0, .67, .33)'); /* gelijkmatig sneller (t²) */
+          later(() => { if (stage === 1) go(x, ms, `cubic-bezier(.2, .6, ${tail})`); requestAnimationFrame(() => requestAnimationFrame(() => { strip._phaseA = false; })); }, A);
+          return A + ms;
+        };
         if (kind < 0.3) {
           /* zacht doorglijden: lange, rustige uitloop */
-          end(done, go(at(1), Math.round(R(MIN, MIN + 1600)), `cubic-bezier(${R(.04, .08).toFixed(2)}, ${R(.8, .9).toFixed(2)}, ${R(.06, .12).toFixed(2)}, 1)`));
+          end(done, spin(at(1), Math.round(R(MIN, MIN + 1600)), `${R(.06, .12).toFixed(2)}, 1`));
         } else if (kind < 0.5) {
           /* abrupt: blijft lang vaart houden en staat dan ineens stil */
-          end(done, go(at(1), Math.round(R(MIN, MIN + 700)), `cubic-bezier(${R(.2, .3).toFixed(2)}, ${R(.5, .6).toFixed(2)}, ${R(.4, .55).toFixed(2)}, 1)`));
+          end(done, spin(at(1), Math.round(R(MIN, MIN + 700)), `${R(.4, .55).toFixed(2)}, 1`));
         } else if (kind < 0.7) {
           /* net iets te ver, en dan terugveren naar het echte cijfer */
           end(() => end(done, go(at(1), Math.round(R(380, 620)), 'cubic-bezier(.4, 0, .2, 1)')),
-            go(at(1) + step1 * R(.18, .4), Math.round(R(MIN, MIN + 900)), 'cubic-bezier(.06, .82, .12, 1)'));
+            spin(at(1) + step1 * R(.18, .4), Math.round(R(MIN, MIN + 900)), '.12, 1'));
         } else {
           /* bijna stil vóór het midden op het buurcijfer, kruipt nog heel even... en klikt dan toch door naar het echte cijfer */
           const near = at(1) - step1 * R(.65, .88);
           end(() => end(() => end(done, go(at(1), Math.round(R(320, 480)), 'cubic-bezier(.25, .9, .3, 1.15)')),
               go(near + step1 * R(.03, .08), Math.round(R(350, 950)), 'linear')),
-            go(near, Math.round(R(MIN, MIN + 900)), 'cubic-bezier(.06, .82, .1, 1)'));
+            spin(near, Math.round(R(MIN, MIN + 900)), '.1, 1'));
         }
         /* tikje bij elk cijfer dat het midden passeert */
         const mids = spans.map((_, k) => at(k));
@@ -3622,23 +3748,25 @@
         if (stage >= 2) return;
         stage = 2;
         const n = ov.querySelector('.ub-n'), card = ov.querySelector('.ub-card');
-        const col = tier === 'gold' ? 'var(--gold)' : tier === 'fail' ? 'var(--red)' : 'var(--good)';
+        const col = tier === 'gold' ? 'var(--gold)' : tier === 'fail' ? 'var(--red)' : tier === 'neutral' ? 'var(--accent-text)' : 'var(--good)';
         /* 5,5 en hoger: ringen achter de kaart; 7,5 en hoger ook glans en de tekst letter voor letter. Onvoldoende: alleen
-           stempel, stof, rand en gloed */
+           rand en gloed */
         const big = tier === 'gold' || tier === 'goed';
-        const word = tier === 'gold' ? 'TOPCIJFER!' : tier === 'goed' ? 'GOED GEDAAN' : tier === 'fail' ? 'ONVOLDOENDE' : 'VOLDOENDE';
+        const word = tier === 'gold' ? 'TOPCIJFER!' : tier === 'goed' ? 'GOED GEDAAN' : tier === 'fail' ? 'ONVOLDOENDE' : tier === 'neutral' ? 'GEOPEND' : 'VOLDOENDE';
+        /* het cijfer staat stil in het midden: gewoon blijven staan (geen stempel meer) */
         n.textContent = dec(g.val);
-        n.className = 'ub-n stamp';
+        n.className = 'ub-n';
         n.style.color = col;
         ov.querySelector('.ub-lbl').innerHTML = big
           ? `<b style="color:${col}" aria-label="${word}">${[...word].map((ch, i) => `<span class="ub-ltr" aria-hidden="true" style="animation-delay:${(.4 + i * .05).toFixed(2)}s">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</b>`
           : `<b class="ub-lblin" style="color:${col}">${word}</b>`;
-        /* alles loopt met CSS-vertragingen (geen timers): doortikken (finishNow) wist de timers, en bij het sluiten
+        /* alles loopt met CSS-vertragingen: doortikken (finishNow) wist de timers, en bij het sluiten
            worden de animaties gewoon stilgezet */
         card.style.setProperty('--uc', col);
         card.classList.add('won');
+
         if (tier === 'gold') card.classList.add('top');
-        /* eerst alleen het cijfer en het geluid; de rand, ringen en het stof een beeldje later (alles in één keer gaf
+        /* eerst alleen het cijfer; de rand en de ringen een beeldje later (alles in één keer gaf
            een hapering precies op het moment dat het cijfer stilstaat) */
         requestAnimationFrame(() => {
         if (!ov.isConnected) return;
@@ -3646,23 +3774,46 @@
         const half = sw => `M${m},${o} H${sw ? r : w - r} A${ra},${ra} 0 0 ${sw ? 0 : 1} ${sw ? o : w - o},${r} V${h - r} A${ra},${ra} 0 0 ${sw ? 0 : 1} ${sw ? r : w - r},${h - o} H${m}`;
         card.insertAdjacentHTML('beforeend', `<svg class="ub-edge" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path pathLength="1" d="${half(0)}"/><path pathLength="1" d="${half(1)}"/></svg>`
           + (big ? '<i class="ub-shine"></i>' : '') + (tier === 'gold' ? '<i class="ub-holo"></i>' : ''));
-        const oR = ov.getBoundingClientRect(), nR = n.getBoundingClientRect(), cR = card.getBoundingClientRect();
-        /* stof bij het cijfer; de ringen vanuit het midden van de kaart, zodat ze aan alle kanten even ver uitkomen */
-        const cx = nR.left - oR.left + nR.width / 2, cy = nR.top - oR.top + nR.height / 2;
+        const oR = ov.getBoundingClientRect(), cR = card.getBoundingClientRect();
+        /* de ringen vanuit het midden van de kaart, zodat ze aan alle kanten even ver uitkomen */
         const kx = cR.left - oR.left + cR.width / 2, ky = cR.top - oR.top + cR.height / 2;
-        const R = (lo, hi) => lo + Math.random() * (hi - lo);
         let fx = '';
-        for (let i = 0; i < 12; i++) fx += `<i class="ub-dust" style="color:${i % 2 ? col : 'var(--fg2)'};left:${(cx + R(-50, 50)).toFixed(1)}px;top:${(cy + R(20, 40)).toFixed(1)}px;--dx:${R(-80, 80).toFixed(1)}px;--dy:${R(-40, 20).toFixed(1)}px"></i>`;
-        if (tier !== 'fail') for (let i = 0; i < (tier === 'gold' ? 3 : 2); i++) fx += `<i class="ub-ring" style="color:${col};left:${kx.toFixed(1)}px;top:${ky.toFixed(1)}px;animation-delay:${(.3 + i * .16).toFixed(2)}s"></i>`;
+        if (tier !== 'fail' && tier !== 'neutral') for (let i = 0; i < (tier === 'gold' ? 3 : 2); i++) fx += `<i class="ub-ring" style="color:${col};left:${kx.toFixed(1)}px;top:${ky.toFixed(1)}px;animation-delay:${(.3 + i * .16).toFixed(2)}s"></i>`;
         ov.insertAdjacentHTML('beforeend', fx);
         });
-        /* geluid: 5,5 of hoger het fluitje, daaronder de bo-womp */
-        if (tier === 'fail') { SND.sad(); buzz(400); }
-        else tier === 'gold' ? SND.gold() : SND.happy();
+        /* geen geluid bij het onthullen; bij een onvoldoende alleen even trillen */
+        if (tier === 'fail') buzz(400);
         if (opts.onReveal) opts.onReveal();
+        /* de knop "Verder" pas als alles uitgespeeld is (ringen, rand en tekst: ongeveer 1,6 s), niet er al doorheen */
         const b = ov.querySelector('.ub-next');
-        b.hidden = false;
         b.onclick = e => { e.stopPropagation(); next(); };
+        const showNext = () => { if (!b.hidden) return; b.hidden = false; b.classList.add('show'); };
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        /* SO-blok: pas als alles uitgespeeld is, en dan rustig openschuiven (de kaart schuift soepel mee omhoog) */
+        const showBlok = () => {
+          const html = blokBox();
+          if (!html || !ov.isConnected || ov.querySelector('.ub-blok')) return;
+          card.insertAdjacentHTML('afterend', html);
+          const nb = card.nextElementSibling;
+          nb.style.setProperty('--uc', col);
+          nb.removeAttribute('aria-hidden');
+          if (still) return;
+          const hgt = nb.offsetHeight, ease = ' .45s cubic-bezier(.2, .8, .2, 1)';
+          /* ook de binnenruimte van 0 af (anders stond er meteen een randje van ruim 20 px) */
+          Object.assign(nb.style, { height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '-14px', opacity: '0', overflow: 'hidden' });
+          void nb.offsetHeight;
+          nb.style.transition = ['height', 'padding-top', 'padding-bottom', 'margin-top'].map(x => x + ease).join(', ') + ', opacity .35s ease .12s';
+          Object.assign(nb.style, { height: hgt + 'px', paddingTop: '', paddingBottom: '', marginTop: '0px', opacity: '1' });
+          later(() => { nb.style.height = ''; nb.style.overflow = ''; nb.style.transition = ''; }, 500);
+        };
+        /* het blok pas na de laatste ring (die is rond 1,6 s klaar), anders schuift de kaart onder de ringen weg.
+           Tikken of terug vóór die tijd: eerst meteen het blok en Verder laten zien, de volgende tik gaat verder */
+        const rest = [];
+        const at2 = (fn, ms) => rest.push(setTimeout(() => { rest.length = 0; fn(); }, ms));
+        ov._rest = () => { rest.forEach(clearTimeout); rest.length = 0; ov._rest = null; showBlok(); showNext(); };
+        if (still) ov._rest();
+        else if (g.blok) { at2(() => { showBlok(); at2(() => { ov._rest = null; showNext(); }, 500); }, 1700); }
+        else at2(() => { ov._rest = null; showNext(); }, 1700);
       }
     });
   }
@@ -4083,6 +4234,7 @@
       return;
     }
     if (!S.ovPeriod || data.periods.indexOf(S.ovPeriod) < 0) S.ovPeriod = data.current;
+    S.ovCur = data.current;
     const p = S.ovPeriod;
     const inP = allGrades().filter(g => g.p === p);
     const gems = data.subjects.map(s => toNum((s.periods[p] || {}).gem)).filter(n => n != null);
@@ -4728,7 +4880,7 @@
 
   /* komende lessen uit alle geladen weken naar de widget op het startscherm */
   function pushWidget() {
-    setHeader(title.innerHTML); /* rooster geladen: nu is ook je klas bekend (bovenin naast je naam) */
+    setHeader(title.dataset.t || title.innerHTML); /* rooster geladen: nu is ook je klas bekend (bovenin naast je naam) */
     if (!Native || !Native.setRoosterCache) return;
     const n = now().getTime(), out = [];
     Object.values(S.rooster).forEach(days => (days || []).forEach(d => (d.lessons || []).forEach(l => {
@@ -7035,7 +7187,7 @@
     const pn = sh.querySelector('.panel:not(.pghost)'); /* een scherm dat al aan het vervagen is telt niet */
     if (pn && !sh.querySelector('.modal')) { pn.closePanel(); return true; }
     const ov = sh.querySelector('.ov:not(.ov-out)'); /* een unbox-scherm dat al aan het vervagen is telt niet meer */
-    if (ov) { const nx = ov.querySelector('.ub-next:not([hidden])'); if (nx) nx.click(); return true; }
+    if (ov) { const nx = ov.querySelector('.ub-next:not([hidden])'); if (nx) nx.click(); else if (ov._rest) ov._rest(); return true; }
     const ms = sh.querySelectorAll('.modal'), m = ms[ms.length - 1]; /* de bovenste (bijv. naam wijzigen boven de lijst) */
     if (m) { m.remove(); return true; }
     /* een stap terug: het tabblad van hiervoor (dat er nog moet zijn); is er geen, dan eerst naar het rooster.
@@ -7085,11 +7237,12 @@
     ptr.style.transition = '';
     ptr.classList.remove('ready');
     if (go) {
-      ptr.classList.add('spin');
+      spinStart(ptr);
       ptr.style.transform = 'translate(-50%, 18px)';
       buzz(10);
       refreshCurrent(true);
-      setTimeout(() => { ptr.classList.remove('spin'); ptr.style.transform = ''; ptr.style.opacity = ''; }, 1200);
+      /* eerst het icoontje rustig laten uitlopen, dan pas het bolletje wegschuiven */
+      setTimeout(() => { const ms = spinStop(ptr); setTimeout(() => { if (!ptr.classList.contains('spin')) { ptr.style.transform = ''; ptr.style.opacity = ''; } }, ms); }, 1200);
     } else { ptr.style.transform = ''; ptr.style.opacity = ''; }
   });
   main.addEventListener('touchstart', e => {
