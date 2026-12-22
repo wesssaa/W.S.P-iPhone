@@ -111,10 +111,7 @@ enum Checker {
         /* het portaal antwoordde gewoon: ingelogd. Een eerdere "uitgelogd"-melding mag weg, en de teller begint opnieuw */
         /* alleen als er echt in het portaal is gekeken (het rooster uit Zermelo zegt daar niks over) */
         let portal = types.contains("c") || types.contains("h") || (types.contains("r") && Prefs.string("zm_token").isEmpty)
-        if portal && first == nil && Prefs.d.integer(forKey: "out_count") > 0 {
-            Prefs.d.set(0, forKey: "out_count"); Prefs.d.set(false, forKey: "out_told")
-            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["login"])
-        }
+        if portal && first == nil && Prefs.d.integer(forKey: "out_count") > 0 { schoolOk() }
         await Portal.persistCookies()
         if agenda && !Task.isCancelled { await withCheckedContinuation { k in Agenda.refresh { _ in k.resume() } } }
         if let e = first { throw e }
@@ -336,6 +333,8 @@ enum Checker {
             return // anders: de app vraagt om opnieuw in te loggen
         }
         if code != 200 { throw HTTPError(code: code) }
+        /* intussen uitgelogd of een andere koppeling: dit antwoord hoort bij de vorige */
+        guard Prefs.string("zm_token") == token else { return }
         let list = (((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["response"] as? [String: Any])?["data"] as? [[String: Any]] ?? []
 
         var snap: [String: String] = [:], info: [String: [String]] = [:]
@@ -363,7 +362,8 @@ enum Checker {
             }
         }
         merged += widget
-        if !merged.isEmpty { WidgetData.saveLessons(merged, accent: nil) }
+        /* ook opslaan als school de laatste lessen heeft weggehaald */
+        if !merged.isEmpty || Prefs.d.object(forKey: "w_lessons") != nil { WidgetData.saveLessons(merged, accent: nil) }
         let prev = Prefs.d.dictionary(forKey: "zm_snap") as? [String: String]
         Prefs.set("zm_snap", snap)
         guard let pv = prev, notify else { return }
@@ -433,6 +433,12 @@ enum Checker {
     }
 
     // MARK: - meldingen
+
+    /* weer ingelogd bij school (gezien op de achtergrond of in de app): de melding "Uitgelogd bij school" weg en de teller op 0 */
+    static func schoolOk() {
+        Prefs.d.set(0, forKey: "out_count"); Prefs.d.set(false, forKey: "out_told")
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["login"])
+    }
 
     /* uitgelogd bij school (op de achtergrond gezien): één melding, pas als het twee keer achter elkaar zo is (één
        mislukte keer is vaak het portaal dat even hapert). Tikken opent Cijfers, waar de app vraagt om opnieuw in te loggen */

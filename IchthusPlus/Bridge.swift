@@ -10,10 +10,10 @@ import WebKit
 final class Bridge {
     static let marker = "__cijferapp__"
     static var lastGradesSeen: TimeInterval = 0
-    static let methods = ["vibrate", "open", "logout", "relogin", "setTheme", "setAccent", "gradesSeen", "getZermelo", "setZermelo", "zermeloSso",
+    static let methods = ["vibrate", "open", "logout", "relogin", "schoolOut", "schoolOk", "setTheme", "setAccent", "gradesSeen", "getZermelo", "setZermelo", "zermeloSso",
                           "getAgenda", "appVersion", "getIcon", "setIcon", "getOwnReminders", "setOwnReminders", "setRemOwner",
                           "getSettings", "setSetting", "onMobile", "openNotifSettings", "testNotify", "devNotify",
-                          "setHwRules", "setHwItems", "nextReminders", "setRoosterCache", "setWidgetLook", "fetchRelease", "installUpdate", "signExpiry", "devCrash", "shareImage"]
+                          "setHwRules", "setHwItems", "nextReminders", "setRoosterCache", "setFreeDays", "setWidgetLook", "fetchRelease", "installUpdate", "signExpiry", "devCrash", "shareImage"]
 
     static let shimJS = """
     (function () {
@@ -54,6 +54,12 @@ final class Bridge {
             DispatchQueue.main.async { self.logout() }
         case "relogin":
             DispatchQueue.main.async { self.c?.loadStart() }
+        case "schoolOut":
+            /* kreeg je op de achtergrond al de melding "Uitgelogd bij school"? Dan vraagt de app meteen om in te loggen */
+            return encode(Prefs.d.bool(forKey: "out_told"))
+        case "schoolOk":
+            /* de app haalde net gewoon iets op bij het portaal: weer ingelogd, dus de melding weg */
+            Checker.schoolOk()
         case "setTheme":
             let mode = s(0) == "dark" ? "dark" : "light"
             Prefs.theme = mode
@@ -73,6 +79,7 @@ final class Bridge {
             Prefs.set("zm_token", s(1))
             Prefs.set("zm_sso", false)
             Prefs.d.removeObject(forKey: "zm_snap")
+            WidgetData.clearLessons() // andere koppeling: de oude lessen horen niet meer in de widget
         case "zermeloSso":
             let url = s(0), silent = b(1)
             guard url.hasPrefix("https://"), let u = URL(string: url) else { break }
@@ -144,7 +151,12 @@ final class Bridge {
         case "installUpdate":
             Updates.install(s(0)) { st in self.c?.js("window.__cpUpd && window.__cpUpd('\(st)', 0)") }
         case "setRoosterCache":
-            if let d = s(0).data(using: .utf8), let a = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]] { WidgetData.saveLessons(a, accent: s(1)) }
+            if let d = s(0).data(using: .utf8), let a = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]] {
+                let w = s(2).data(using: .utf8).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [[NSNumber]] } ?? []
+                WidgetData.saveWeeks(a, accent: s(1), weeks: w)
+            }
+        case "setFreeDays":
+            WidgetData.saveFree(s(0))
         case "setWidgetLook":
             // widget: achtergrond zwart of wit, en de accentkleur van de app
             WidgetData.setLook(theme: s(0), accent: s(1), alpha: Int(s(2)) ?? -1)
@@ -176,6 +188,7 @@ final class Bridge {
     /* alles van deze leerling weg: Zermelo-koppeling en de inlog (cookies). Thema en icoon blijven staan. */
     private func logout() {
         Prefs.clearAccount()
+        Checker.schoolOk() // de melding "Uitgelogd bij school" en de teller horen bij de vorige login
         Reminders.logoutOwner()
         HomeworkReminders.schedule() // het huiswerk van deze leerling is weg, dus ook de herinneringen ervan
         WidgetData.clear()
